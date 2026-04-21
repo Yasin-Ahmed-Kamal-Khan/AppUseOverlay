@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<androidx.cardview.widget.CardView
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardOverlay"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    app:cardCornerRadius="16dp"
+    app:cardElevation="12dp"
+    app:cardBackgroundColor="#CC1A1A2E"
+>
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingStart="14dp"
+        android:paddingEnd="14dp"
+        android:paddingTop="10dp"
+        android:paddingBottom="10dp"
+        android:minWidth="140dp"
+    >
+
+        <!-- App name + settings icon -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+        >
+
+            <TextView
+                android:id="@+id/tvAppName"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="App"
+                android:textColor="#FFFFFFFF"
+                android:textSize="11sp"
+                android:maxLines="1"
+                android:ellipsize="end"
+                android:fontFamily="sans-serif-medium"
+            />
+
+            <ImageButton
+                android:id="@+id/btnSettings"
+                android:layout_width="22dp"
+                android:layout_height="22dp"
+                android:background="@null"
+                android:src="@drawable/ic_settings_small"
+                android:tint="#70FFFFFF"
+                android:layout_marginStart="8dp"
+                android:contentDescription="Settings"
+                android:scaleType="fitCenter"
+            />
+        </LinearLayout>
+
+        <!-- Timer -->
+        <TextView
+            android:id="@+id/tvTime"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="00:00:00"
+            android:textColor="#FF4FC3F7"
+            android:textSize="28sp"
+            android:fontFamily="monospace"
+            android:gravity="center"
+            android:includeFontPadding="false"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="2dp"
+        />
+
+        <TextView
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="today"
+            android:textColor="#55FFFFFF"
+            android:textSize="9sp"
+            android:gravity="center"
+            android:letterSpacing="0.15"
+        />
+
+    </LinearLayout>
+</androidx.cardview.widget.CardView>
