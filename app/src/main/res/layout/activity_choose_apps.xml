@@ -30,6 +30,35 @@
         />
     </com.google.android.material.textfield.TextInputLayout>
 
+    <!-- Sort order: exactly one option is always selected -->
+    <com.google.android.material.button.MaterialButtonToggleGroup
+        android:id="@+id/sortGroup"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginEnd="16dp"
+        android:layout_marginTop="8dp"
+        app:singleSelection="true"
+        app:selectionRequired="true"
+    >
+        <Button
+            android:id="@+id/btnSortName"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Name"
+        />
+        <Button
+            android:id="@+id/btnSortUsage"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:text="Most used today"
+        />
+    </com.google.android.material.button.MaterialButtonToggleGroup>
+
     <!-- Count + bulk actions. The buttons act only on the apps currently listed. -->
     <LinearLayout
         android:layout_width="match_parent"

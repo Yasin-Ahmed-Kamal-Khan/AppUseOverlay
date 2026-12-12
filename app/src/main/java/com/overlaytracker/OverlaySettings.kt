@@ -19,6 +19,7 @@ class OverlaySettings(context: Context) {
         const val ACTION_SETTINGS_CHANGED = "com.overlaytracker.SETTINGS_CHANGED"
         private const val PREFS_NAME = "overlay_prefs"
         private const val KEY_HIDDEN_APPS = "hidden_apps"
+        private const val KEY_SORT_BY_USAGE = "choose_apps_sort_by_usage"
 
         /** Tells a running OverlayService to re-read its settings. */
         fun notifyChanged(context: Context) = context.sendBroadcast(
@@ -62,6 +63,11 @@ class OverlaySettings(context: Context) {
         // getStringSet's returned set must not be modified, so copy it.
         get() = prefs.getStringSet(KEY_HIDDEN_APPS, emptySet())!!.toSet()
         set(value) = prefs.edit().putStringSet(KEY_HIDDEN_APPS, value.toSet()).apply()
+
+    /** Choose Apps sort order: true = most used today first, false = by name. */
+    var sortByUsage: Boolean
+        get() = prefs.getBoolean(KEY_SORT_BY_USAGE, false)
+        set(value) = prefs.edit().putBoolean(KEY_SORT_BY_USAGE, value).apply()
 
     fun reset() {
         config = OverlayConfig()

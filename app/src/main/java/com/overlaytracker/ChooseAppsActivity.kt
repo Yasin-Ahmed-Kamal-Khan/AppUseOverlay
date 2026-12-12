@@ -14,6 +14,7 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
+import com.google.android.material.button.MaterialButtonToggleGroup
 import com.google.android.material.switchmaterial.SwitchMaterial
 import com.google.android.material.textfield.TextInputEditText
 import com.google.android.material.textfield.TextInputLayout
@@ -33,10 +34,12 @@ class ChooseAppsActivity : AppCompatActivity() {
     /** Every loaded app; the adapter shows the subset matching [query]. */
     private var allApps: List<AppEntry> = emptyList()
     private var query = ""
+    private var sortByUsage = false
 
     private val adapter = AppsAdapter()
     private lateinit var tvCount: TextView
     private lateinit var tvEmpty: TextView
+    private lateinit var rv: RecyclerView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -46,7 +49,7 @@ class ChooseAppsActivity : AppCompatActivity() {
         settings = OverlaySettings(applicationContext)
         hidden += settings.hiddenApps
 
-        val rv = findViewById<RecyclerView>(R.id.rvApps)
+        rv = findViewById(R.id.rvApps)
         val progress = findViewById<ProgressBar>(R.id.progress)
         val searchLayout = findViewById<TextInputLayout>(R.id.searchLayout)
         val btnSelectAll = findViewById<Button>(R.id.btnSelectAll)
@@ -61,6 +64,18 @@ class ChooseAppsActivity : AppCompatActivity() {
             query = it?.toString().orEmpty().trim()
             applyFilter()
         }
+        // Restore the last sort choice, then listen for changes.
+        sortByUsage = settings.sortByUsage
+        val sortGroup = findViewById<MaterialButtonToggleGroup>(R.id.sortGroup)
+        sortGroup.check(if (sortByUsage) R.id.btnSortUsage else R.id.btnSortName)
+        sortGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
+            if (!isChecked) return@addOnButtonCheckedListener // ignore the "unchecked" half
+            sortByUsage = checkedId == R.id.btnSortUsage
+            settings.sortByUsage = sortByUsage
+            applyFilter()
+            rv.scrollToPosition(0)
+        }
+
         btnSelectAll.setOnClickListener { setShownForListed(true) }
         btnDeselectAll.setOnClickListener { setShownForListed(false) }
 
@@ -77,10 +92,16 @@ class ChooseAppsActivity : AppCompatActivity() {
         }
     }
 
-    /** Shows only apps whose name contains the search text (case-insensitive). */
+    /**
+     * Shows only apps whose name contains the search text (case-insensitive),
+     * in the chosen order. [allApps] is already sorted by name, and sortedBy is
+     * stable, so apps with equal usage stay in name order.
+     */
     private fun applyFilter() {
-        val listed = if (query.isEmpty()) allApps
+        val matching = if (query.isEmpty()) allApps
         else allApps.filter { it.label.contains(query, ignoreCase = true) }
+        val listed = if (sortByUsage) matching.sortedByDescending { it.todayUsageMs }
+        else matching
         adapter.apps = listed
 
         tvCount.text = if (query.isEmpty()) "${allApps.size} apps"
