@@ -62,11 +62,16 @@ class AppUsageTracker(private val context: Context) {
     // MOVE_TO_FOREGROUND / MOVE_TO_BACKGROUND events. They have the same values
     // (1 and 2) and are inlined at compile time, so they work on API 26+ too.
 
+    /** Total foreground time today for [packageName], in milliseconds. */
+    fun getTodayUsageTime(packageName: String): Long =
+        getTodayUsageTimes()[packageName] ?: 0L
+
     /**
-     * Computes total foreground time today for [packageName] in milliseconds.
-     * Parses raw UsageEvents for accuracy, including the currently-live session.
+     * Total foreground time today for every app that has been used, in
+     * milliseconds, keyed by package name. Makes a single pass over today's
+     * UsageEvents and includes any session that is still live.
      */
-    fun getTodayUsageTime(packageName: String): Long {
+    fun getTodayUsageTimes(): Map<String, Long> {
         val now = System.currentTimeMillis()
         val startOfDay = Calendar.getInstance().apply {
             set(Calendar.HOUR_OF_DAY, 0)
@@ -78,29 +83,26 @@ class AppUsageTracker(private val context: Context) {
         val events = usm.queryEvents(startOfDay, now)
         val event = UsageEvents.Event()
 
-        var totalMs = 0L
-        var fgStart = 0L
-        var inFg = false
+        val totals = HashMap<String, Long>()
+        val fgStart = HashMap<String, Long>() // apps currently in the foreground
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.packageName != packageName) continue
+            val pkg = event.packageName
             when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> {
-                    fgStart = event.timeStamp
-                    inFg = true
-                }
+                UsageEvents.Event.ACTIVITY_RESUMED -> fgStart[pkg] = event.timeStamp
 
-                UsageEvents.Event.ACTIVITY_PAUSED -> {
-                    if (inFg) {
-                        totalMs += event.timeStamp - fgStart; inFg = false
-                    }
+                UsageEvents.Event.ACTIVITY_PAUSED -> fgStart.remove(pkg)?.let { start ->
+                    totals[pkg] = (totals[pkg] ?: 0L) + (event.timeStamp - start)
                 }
             }
         }
 
-        if (inFg) totalMs += now - fgStart  // add live session
-        return totalMs
+        // Add sessions that are still live
+        for ((pkg, start) in fgStart) {
+            totals[pkg] = (totals[pkg] ?: 0L) + (now - start)
+        }
+        return totals
     }
 
     fun formatTime(millis: Long): String {
