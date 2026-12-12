@@ -17,6 +17,7 @@ class OverlaySettings(context: Context) {
     companion object {
         const val ACTION_SETTINGS_CHANGED = "com.overlaytracker.SETTINGS_CHANGED"
         private const val PREFS_NAME = "overlay_prefs"
+        private const val KEY_HIDDEN_APPS = "hidden_apps"
     }
 
     private val prefs: SharedPreferences =
@@ -45,6 +46,16 @@ class OverlaySettings(context: Context) {
                 e.printStackTrace()
             }
         }
+
+    /**
+     * Packages the overlay is hidden in. Any app not in this set shows the
+     * overlay, so newly installed apps are shown by default.
+     * Stored separately from [config] so "Reset" doesn't wipe app choices.
+     */
+    var hiddenApps: Set<String>
+        // getStringSet's returned set must not be modified, so copy it.
+        get() = prefs.getStringSet(KEY_HIDDEN_APPS, emptySet())!!.toSet()
+        set(value) = prefs.edit().putStringSet(KEY_HIDDEN_APPS, value.toSet()).apply()
 
     fun reset() {
         config = OverlayConfig()

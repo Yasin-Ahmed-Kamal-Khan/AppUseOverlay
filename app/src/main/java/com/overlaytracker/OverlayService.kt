@@ -1,10 +1,6 @@
 package com.overlaytracker
 
-import android.app.Notification
-import android.app.NotificationChannel
-import android.app.NotificationManager
-import android.app.PendingIntent
-import android.app.Service
+import android.app.*
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
@@ -15,11 +11,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
-import android.view.Gravity
-import android.view.LayoutInflater
-import android.view.MotionEvent
-import android.view.View
-import android.view.WindowManager
+import android.view.*
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.cardview.widget.CardView
@@ -61,6 +53,9 @@ class OverlayService : Service() {
     private var displayMs = 0L
     private var lastSyncMs = 0L
     private var syncedApp = ""
+
+    /** Cached copy of the hidden-apps setting; refreshed in applySettings(). */
+    private var hiddenApps: Set<String> = emptySet()
 
     // ── Runnables & receivers ─────────────────────────────────────
     private val tickRunnable = object : Runnable {
@@ -201,6 +196,15 @@ class OverlayService : Service() {
         val now = System.currentTimeMillis()
         val app = tracker.getCurrentForegroundApp() ?: return
 
+        // Hide the overlay window in apps the user has switched off. A GONE
+        // root view also makes the window untouchable, so it can't block taps.
+        if (app in hiddenApps) {
+            overlayView.visibility = View.GONE
+            syncedApp = "" // force a fresh usage query when we're shown again
+            return
+        }
+        overlayView.visibility = View.VISIBLE
+
         val appChanged = app != syncedApp
         val stale = now - lastSyncMs >= 30_000L
 
@@ -223,6 +227,7 @@ class OverlayService : Service() {
     private fun applySettings() {
         if (!::overlayView.isInitialized) return
         val cfg = settings.config
+        hiddenApps = settings.hiddenApps
 
         overlayView.alpha = cfg.opacity
         overlayView.scaleX = cfg.sizeScale
