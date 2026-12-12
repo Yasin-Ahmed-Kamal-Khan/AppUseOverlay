@@ -21,6 +21,8 @@
             android:layout_height="wrap_content"
             android:layout_gravity="center"
         />
+
+        <include layout="@layout/saved_badge" />
     </FrameLayout>
 
     <ScrollView

@@ -40,6 +40,7 @@ class ChooseAppsActivity : AppCompatActivity() {
     private lateinit var tvCount: TextView
     private lateinit var tvEmpty: TextView
     private lateinit var rv: RecyclerView
+    private lateinit var savedBadge: SavedBadge
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,6 +57,7 @@ class ChooseAppsActivity : AppCompatActivity() {
         val btnDeselectAll = findViewById<Button>(R.id.btnDeselectAll)
         tvCount = findViewById(R.id.tvCount)
         tvEmpty = findViewById(R.id.tvEmpty)
+        savedBadge = SavedBadge(findViewById(R.id.savedBadge))
 
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = adapter
@@ -125,6 +127,7 @@ class ChooseAppsActivity : AppCompatActivity() {
     private fun save() {
         settings.hiddenApps = hidden
         OverlaySettings.notifyChanged(this)
+        savedBadge.show()
     }
 
     override fun onSupportNavigateUp(): Boolean {

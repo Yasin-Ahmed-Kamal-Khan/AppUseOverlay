@@ -34,6 +34,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var switchAppName: CheckBox
     private lateinit var switchDarkTheme: CheckBox
     private lateinit var preview: View
+    private lateinit var savedBadge: SavedBadge
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -53,6 +54,7 @@ class SettingsActivity : AppCompatActivity() {
 
         // The preview is an <include> of overlay_view, whose root is cardOverlay.
         preview = findViewById(R.id.cardOverlay)
+        savedBadge = SavedBadge(findViewById(R.id.savedBadge))
         preview.findViewById<TextView>(R.id.tvAppName).text = "Example App"
         preview.findViewById<TextView>(R.id.tvTime).text = "01:23:45"
 
@@ -63,6 +65,7 @@ class SettingsActivity : AppCompatActivity() {
             settings.reset()
             loadSettings()
             broadcast()
+            savedBadge.show()
         }
     }
 
@@ -110,6 +113,7 @@ class SettingsActivity : AppCompatActivity() {
         settings.config = currentConfig()
         updatePreview()
         broadcast()
+        savedBadge.show()
     }
 
     private fun broadcast() = OverlaySettings.notifyChanged(this)

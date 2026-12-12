@@ -1,131 +1,140 @@
 <?xml version="1.0" encoding="utf-8" ?>
-<LinearLayout
+<!-- Outer FrameLayout lets the "Saved" badge float at the top-right of the screen -->
+<FrameLayout
     xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:orientation="vertical"
 >
 
-    <!-- Search: filters the list as you type; the end icon clears it -->
-    <com.google.android.material.textfield.TextInputLayout
-        android:id="@+id/searchLayout"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="12dp"
-        android:hint="Search apps"
-        android:enabled="false"
-        app:endIconMode="clear_text"
-    >
-        <com.google.android.material.textfield.TextInputEditText
-            android:id="@+id/etSearch"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:inputType="text"
-            android:imeOptions="actionSearch"
-            android:maxLines="1"
-        />
-    </com.google.android.material.textfield.TextInputLayout>
-
-    <!-- Sort order: exactly one option is always selected -->
-    <com.google.android.material.button.MaterialButtonToggleGroup
-        android:id="@+id/sortGroup"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="8dp"
-        app:singleSelection="true"
-        app:selectionRequired="true"
-    >
-        <Button
-            android:id="@+id/btnSortName"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Name"
-        />
-        <Button
-            android:id="@+id/btnSortUsage"
-            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:text="Most used today"
-        />
-    </com.google.android.material.button.MaterialButtonToggleGroup>
-
-    <!-- Count + bulk actions. The buttons act only on the apps currently listed. -->
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
-        android:paddingStart="16dp"
-        android:paddingEnd="8dp"
+        android:layout_height="match_parent"
+        android:orientation="vertical"
     >
-        <TextView
-            android:id="@+id/tvCount"
-            android:layout_width="0dp"
+
+        <!-- Search: filters the list as you type; the end icon clears it -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/searchLayout"
+            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="12dp"
+            android:hint="Search apps"
+            android:enabled="false"
+            app:endIconMode="clear_text"
+        >
+            <com.google.android.material.textfield.TextInputEditText
+                android:id="@+id/etSearch"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:inputType="text"
+                android:imeOptions="actionSearch"
+                android:maxLines="1"
+            />
+        </com.google.android.material.textfield.TextInputLayout>
+
+        <!-- Sort order: exactly one option is always selected -->
+        <com.google.android.material.button.MaterialButtonToggleGroup
+            android:id="@+id/sortGroup"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:layout_marginTop="8dp"
+            app:singleSelection="true"
+            app:selectionRequired="true"
+        >
+            <Button
+                android:id="@+id/btnSortName"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Name"
+            />
+            <Button
+                android:id="@+id/btnSortUsage"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Most used today"
+            />
+        </com.google.android.material.button.MaterialButtonToggleGroup>
+
+        <!-- Count + bulk actions. The buttons act only on the apps currently listed. -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:paddingStart="16dp"
+            android:paddingEnd="8dp"
+        >
+            <TextView
+                android:id="@+id/tvCount"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:textSize="13sp"
+                android:textColor="?android:attr/textColorSecondary"
+            />
+            <Button
+                android:id="@+id/btnSelectAll"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Select all"
+                android:enabled="false"
+            />
+            <Button
+                android:id="@+id/btnDeselectAll"
+                style="@style/Widget.MaterialComponents.Button.TextButton"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Deselect all"
+                android:enabled="false"
+            />
+        </LinearLayout>
+
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
             android:layout_weight="1"
-            android:textSize="13sp"
-            android:textColor="?android:attr/textColorSecondary"
-        />
-        <Button
-            android:id="@+id/btnSelectAll"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Select all"
-            android:enabled="false"
-        />
-        <Button
-            android:id="@+id/btnDeselectAll"
-            style="@style/Widget.MaterialComponents.Button.TextButton"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Deselect all"
-            android:enabled="false"
-        />
+        >
+            <androidx.recyclerview.widget.RecyclerView
+                android:id="@+id/rvApps"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:clipToPadding="false"
+                android:paddingBottom="8dp"
+                android:visibility="gone"
+            />
+
+            <!-- Shown when the search matches nothing -->
+            <TextView
+                android:id="@+id/tvEmpty"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+                android:text="No apps match your search"
+                android:textColor="?android:attr/textColorSecondary"
+                android:visibility="gone"
+            />
+
+            <!-- Shown while the app list loads in the background -->
+            <ProgressBar
+                android:id="@+id/progress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_gravity="center"
+            />
+        </FrameLayout>
     </LinearLayout>
 
-    <FrameLayout
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-    >
-        <androidx.recyclerview.widget.RecyclerView
-            android:id="@+id/rvApps"
-            android:layout_width="match_parent"
-            android:layout_height="match_parent"
-            android:clipToPadding="false"
-            android:paddingBottom="8dp"
-            android:visibility="gone"
-        />
+    <include layout="@layout/saved_badge" />
 
-        <!-- Shown when the search matches nothing -->
-        <TextView
-            android:id="@+id/tvEmpty"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="No apps match your search"
-            android:textColor="?android:attr/textColorSecondary"
-            android:visibility="gone"
-        />
-
-        <!-- Shown while the app list loads in the background -->
-        <ProgressBar
-            android:id="@+id/progress"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-        />
-    </FrameLayout>
-
-</LinearLayout>
+</FrameLayout>
