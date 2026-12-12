@@ -4,6 +4,7 @@ import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
+import android.os.Build
 import android.os.Process
 import java.util.Calendar
 
@@ -15,11 +16,14 @@ class AppUsageTracker(private val context: Context) {
 
     fun hasUsageStatsPermission(): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val mode = appOps.checkOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS,
-            Process.myUid(),
-            context.packageName
-        )
+        val op = AppOpsManager.OPSTR_GET_USAGE_STATS
+        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            appOps.unsafeCheckOpNoThrow(op, Process.myUid(), context.packageName)
+        } else {
+            // Replacement above is API 29+; the old call is still correct on 26-28.
+            @Suppress("DEPRECATION")
+            appOps.checkOpNoThrow(op, Process.myUid(), context.packageName)
+        }
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
@@ -35,7 +39,7 @@ class AppUsageTracker(private val context: Context) {
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.MOVE_TO_FOREGROUND
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
                 && event.packageName != context.packageName
             ) {
                 lastApp = event.packageName
@@ -53,6 +57,10 @@ class AppUsageTracker(private val context: Context) {
 
         return lastApp
     }
+
+    // Note: ACTIVITY_RESUMED / ACTIVITY_PAUSED are the API 29 names for the old
+    // MOVE_TO_FOREGROUND / MOVE_TO_BACKGROUND events. They have the same values
+    // (1 and 2) and are inlined at compile time, so they work on API 26+ too.
 
     /**
      * Computes total foreground time today for [packageName] in milliseconds.
@@ -78,12 +86,12 @@ class AppUsageTracker(private val context: Context) {
             events.getNextEvent(event)
             if (event.packageName != packageName) continue
             when (event.eventType) {
-                UsageEvents.Event.MOVE_TO_FOREGROUND -> {
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
                     fgStart = event.timeStamp
                     inFg = true
                 }
 
-                UsageEvents.Event.MOVE_TO_BACKGROUND -> {
+                UsageEvents.Event.ACTIVITY_PAUSED -> {
                     if (inFg) {
                         totalMs += event.timeStamp - fgStart; inFg = false
                     }

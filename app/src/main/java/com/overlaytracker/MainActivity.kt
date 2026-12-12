@@ -1,10 +1,8 @@
 package com.overlaytracker
 
-import android.app.AppOpsManager
 import android.content.Intent
 import android.net.Uri
 import android.os.Bundle
-import android.os.Process
 import android.provider.Settings
 import android.widget.Button
 import android.widget.TextView
@@ -58,12 +56,7 @@ class MainActivity : AppCompatActivity() {
     private fun hasAllPermissions() =
         Settings.canDrawOverlays(this) && hasUsageStatsPermission()
 
-    private fun hasUsageStatsPermission(): Boolean {
-        val appOps = getSystemService(APP_OPS_SERVICE) as AppOpsManager
-        return appOps.checkOpNoThrow(
-            AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), packageName
-        ) == AppOpsManager.MODE_ALLOWED
-    }
+    private fun hasUsageStatsPermission() = AppUsageTracker(this).hasUsageStatsPermission()
 
     private fun updateUI() {
         val overlayOk = Settings.canDrawOverlays(this)
