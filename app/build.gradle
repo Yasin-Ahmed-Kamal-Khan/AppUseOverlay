@@ -4,15 +4,15 @@ plugins {
 }
 
 android {
-    namespace 'com.overlaytracker'
-    compileSdk 34
+    namespace = 'com.overlaytracker'
+    compileSdk = 34
 
     defaultConfig {
         applicationId "com.overlaytracker"
-        minSdk 26
-        targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        minSdk = 26
+        targetSdk = 34
+        versionCode = 1
+        versionName = "1.0"
     }
 
     buildTypes {
