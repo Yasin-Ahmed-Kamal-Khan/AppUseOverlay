@@ -42,16 +42,17 @@
                 android:fontFamily="sans-serif-medium"
             />
 
-            <ImageButton
+            <ImageView
                 android:id="@+id/btnSettings"
                 android:layout_width="22dp"
                 android:layout_height="22dp"
-                android:background="@null"
                 android:src="@drawable/ic_settings_small"
-                android:tint="#70FFFFFF"
+                app:tint="#70FFFFFF"
                 android:layout_marginStart="8dp"
                 android:contentDescription="Settings"
                 android:scaleType="fitCenter"
+                android:clickable="true"
+                android:focusable="true"
             />
         </LinearLayout>
 
