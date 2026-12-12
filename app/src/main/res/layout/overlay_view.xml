@@ -81,5 +81,17 @@
             android:letterSpacing="0.15"
         />
 
+        <!-- Times opened today (optional; text set by OverlayService) -->
+        <TextView
+            android:id="@+id/tvOpens"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="Opened 0 times"
+            android:textColor="#B3FFFFFF"
+            android:textSize="11sp"
+            android:gravity="center"
+            android:layout_marginTop="4dp"
+        />
+
     </LinearLayout>
 </androidx.cardview.widget.CardView>

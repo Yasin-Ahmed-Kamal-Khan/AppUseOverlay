@@ -37,8 +37,8 @@ object InstalledApps {
     suspend fun load(context: Context): List<AppEntry> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
         val tracker = AppUsageTracker(context)
-        val todayUsage = tracker.getTodayUsageTimes()
-        val last7DaysUsage = tracker.getLast7DaysUsageTimes()
+        val todayUsage = tracker.getTodayUsage()
+        val last7DaysUsage = tracker.getLast7DaysUsage()
 
         val launcherPackages = pm.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
@@ -61,8 +61,8 @@ object InstalledApps {
                     packageName = pkg,
                     label = if (isHome) "Home screen ($appLabel)" else appLabel,
                     icon = pm.getApplicationIcon(info),
-                    todayUsageMs = todayUsage[pkg] ?: 0L,
-                    last7DaysUsageMs = last7DaysUsage[pkg] ?: 0L,
+                    todayUsageMs = todayUsage[pkg]?.timeMs ?: 0L,
+                    last7DaysUsageMs = last7DaysUsage[pkg]?.timeMs ?: 0L,
                     isHome = isHome,
                 )
             }

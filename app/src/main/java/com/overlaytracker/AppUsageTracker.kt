@@ -8,7 +8,23 @@ import android.os.Build
 import android.os.Process
 import java.util.Calendar
 
+/** An app's usage over some period. */
+data class AppUsage(
+    /** Total on-screen time in milliseconds. */
+    val timeMs: Long = 0L,
+    /** Times opened (visits); see AppUsageTracker.getUsageSince. */
+    val opens: Int = 0,
+)
+
 class AppUsageTracker(private val context: Context) {
+
+    companion object {
+        /** Returning to an app within this gap continues the same visit. */
+        const val MERGE_GAP_MS = 30_000L
+
+        /** Finished visits shorter than this don't count as an open. */
+        const val MIN_VISIT_MS = 1_000L
+    }
 
     private val usm: UsageStatsManager by lazy {
         context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
@@ -65,20 +81,20 @@ class AppUsageTracker(private val context: Context) {
     // startup, activity stopped) are newer (API 28-29); on older versions they
     // simply never appear, and counting falls back to resumed/paused pairs.
 
-    /** Total foreground time today for [packageName], in milliseconds. */
-    fun getTodayUsageTime(packageName: String): Long =
-        getTodayUsageTimes()[packageName] ?: 0L
+    /** Usage today for [packageName]: on-screen time and times opened. */
+    fun getTodayUsage(packageName: String): AppUsage =
+        getTodayUsage()[packageName] ?: AppUsage()
 
-    /** Usage today (since midnight) for every app; see [getUsageTimesSince]. */
-    fun getTodayUsageTimes(): Map<String, Long> = getUsageTimesSince(startOfToday())
+    /** Usage today (since midnight) for every app; see [getUsageSince]. */
+    fun getTodayUsage(): Map<String, AppUsage> = getUsageSince(startOfToday())
 
     /**
      * Usage over the last 7 days for every app: today plus the previous 6
      * full days, i.e. since midnight 6 days ago (as Digital Wellbeing counts
-     * it). See [getUsageTimesSince]. Staying within 7 calendar days keeps
+     * it). See [getUsageSince]. Staying within 7 calendar days keeps
      * inside the ~week of history Android retains.
      */
-    fun getLast7DaysUsageTimes(): Map<String, Long> = getUsageTimesSince(
+    fun getLast7DaysUsage(): Map<String, AppUsage> = getUsageSince(
         Calendar.getInstance().apply {
             timeInMillis = startOfToday()
             add(Calendar.DAY_OF_YEAR, -6)
@@ -93,30 +109,66 @@ class AppUsageTracker(private val context: Context) {
     }.timeInMillis
 
     /**
-     * Total foreground time since [startMs] for every app that has been used,
-     * in milliseconds, keyed by package name. Makes a single pass over the
+     * On-screen time and number of opens since [startMs] for every app that
+     * has been used, keyed by package name. Makes a single pass over the
      * UsageEvents in that range and includes any session that is still live.
+     *
+     * Sessions: an app is in use while any of its screens (activities) is
+     * open. A session ends when its last screen closes, or when the screen
+     * turns off, the phone locks, shuts down or starts up.
+     *
+     * Opens: sessions are grouped into visits. A session starting within
+     * [MERGE_GAP_MS] of the previous one ending continues the same visit
+     * (e.g. popping out to an authenticator or the share sheet and back).
+     * A finished visit counts as an open only if it lasted at least
+     * [MIN_VISIT_MS], which ignores accidental taps and apps that flash up on
+     * their way to another. A visit still in progress always counts.
+     * Unlocking more than [MERGE_GAP_MS] after the screen went off therefore
+     * counts as a new open.
      *
      * Android keeps these events for about a week, so ranges much longer than
      * that will undercount.
      */
-    fun getUsageTimesSince(startMs: Long): Map<String, Long> {
+    fun getUsageSince(startMs: Long): Map<String, AppUsage> {
         val now = System.currentTimeMillis()
         val events = usm.queryEvents(startMs, now)
         val event = UsageEvents.Event()
 
-        val totals = HashMap<String, Long>()
-        // Open screens per app ("activities"), and when each app's session
-        // began, i.e. when its first screen opened. An app is in use while any
-        // of its screens is open, so multi-screen apps are counted correctly.
+        val timeMs = HashMap<String, Long>()
+        val opens = HashMap<String, Int>()
+        // Open screens per app ("activities"), and when each app's current
+        // session began, i.e. when its first screen opened.
         val openActivities = HashMap<String, MutableSet<String>>()
         val sessionStart = HashMap<String, Long>()
+        // Current visit per app: on-screen time so far, and when its last
+        // session ended (absent while a session is in progress).
+        val visitMs = HashMap<String, Long>()
+        val lastSessionEnd = HashMap<String, Long>()
+
+        fun finishVisit(pkg: String) {
+            val duration = visitMs.remove(pkg) ?: return
+            lastSessionEnd.remove(pkg)
+            if (duration >= MIN_VISIT_MS) opens[pkg] = (opens[pkg] ?: 0) + 1
+        }
+
+        fun startSession(pkg: String, at: Long) {
+            sessionStart[pkg] = at
+            val lastEnd = lastSessionEnd[pkg]
+            if (lastEnd != null && at - lastEnd <= MERGE_GAP_MS) {
+                lastSessionEnd.remove(pkg) // quick return: same visit continues
+            } else {
+                finishVisit(pkg) // previous visit (if any) is over
+                visitMs[pkg] = 0L
+            }
+        }
 
         fun endSession(pkg: String, at: Long) {
             openActivities.remove(pkg)
-            sessionStart.remove(pkg)?.let { start ->
-                totals[pkg] = (totals[pkg] ?: 0L) + (at - start)
-            }
+            val start = sessionStart.remove(pkg) ?: return
+            val duration = at - start
+            timeMs[pkg] = (timeMs[pkg] ?: 0L) + duration
+            visitMs[pkg] = (visitMs[pkg] ?: 0L) + duration
+            lastSessionEnd[pkg] = at
         }
 
         while (events.hasNextEvent()) {
@@ -126,7 +178,7 @@ class AppUsageTracker(private val context: Context) {
             when (event.eventType) {
                 UsageEvents.Event.ACTIVITY_RESUMED -> {
                     val open = openActivities.getOrPut(pkg) { mutableSetOf() }
-                    if (open.isEmpty()) sessionStart[pkg] = event.timeStamp
+                    if (open.isEmpty()) startSession(pkg, event.timeStamp)
                     open += activity
                 }
 
@@ -150,12 +202,22 @@ class AppUsageTracker(private val context: Context) {
             }
         }
 
-        // Sessions still open now are apps currently on screen: count them up to now.
+        // Sessions still open now are apps currently on screen: count their
+        // time up to now, and count their visit as an open whatever its length.
         for ((pkg, start) in sessionStart) {
-            totals[pkg] = (totals[pkg] ?: 0L) + (now - start)
+            timeMs[pkg] = (timeMs[pkg] ?: 0L) + (now - start)
+            opens[pkg] = (opens[pkg] ?: 0) + 1
+            visitMs.remove(pkg)
         }
-        return totals
+        // Finish the remaining (ended) visits.
+        for (pkg in visitMs.keys.toList()) finishVisit(pkg)
+
+        return timeMs.mapValues { (pkg, ms) -> AppUsage(ms, opens[pkg] ?: 0) }
     }
+
+    /** e.g. "Opened 1 time", "Opened 12 times". */
+    fun formatOpens(opens: Int): String =
+        if (opens == 1) "Opened 1 time" else "Opened $opens times"
 
     fun formatTime(millis: Long): String {
         val s = millis / 1000

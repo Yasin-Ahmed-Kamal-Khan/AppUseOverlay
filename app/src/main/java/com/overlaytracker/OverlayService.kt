@@ -14,6 +14,7 @@ import android.os.Build
 import android.os.Handler
 import android.os.IBinder
 import android.os.Looper
+import android.os.PowerManager
 import android.view.*
 import android.widget.ImageView
 import android.widget.TextView
@@ -56,6 +57,7 @@ class OverlayService : Service() {
     // ── Overlay view refs ─────────────────────────────────────────
     private lateinit var tvAppName: TextView
     private lateinit var tvTime: TextView
+    private lateinit var tvOpens: TextView
 
     // ── Tick state (avoids queryEvents on every second) ───────────
     private var displayMs = 0L
@@ -73,6 +75,20 @@ class OverlayService : Service() {
     private val tickRunnable = object : Runnable {
         override fun run() {
             tick(); handler.postDelayed(this, 1000)
+        }
+    }
+
+    /**
+     * Stops the 1-second tick while the screen is off (nobody can see the
+     * overlay, so the usage queries would be wasted battery) and restarts it,
+     * with a fresh usage sync, when the screen comes back on.
+     */
+    private val screenReceiver = object : BroadcastReceiver() {
+        override fun onReceive(ctx: Context, intent: Intent) {
+            when (intent.action) {
+                Intent.ACTION_SCREEN_OFF -> stopTicking()
+                Intent.ACTION_SCREEN_ON -> startTicking()
+            }
         }
     }
 
@@ -109,8 +125,20 @@ class OverlayService : Service() {
             ContextCompat.RECEIVER_NOT_EXPORTED
         )
 
+        // Screen on/off are system broadcasts, which are still delivered to a
+        // NOT_EXPORTED receiver.
+        ContextCompat.registerReceiver(
+            this, screenReceiver,
+            IntentFilter().apply {
+                addAction(Intent.ACTION_SCREEN_OFF)
+                addAction(Intent.ACTION_SCREEN_ON)
+            },
+            ContextCompat.RECEIVER_NOT_EXPORTED
+        )
+
         setupOverlay()
-        handler.post(tickRunnable)
+        // Usually on (started from the app), but may be off when started at boot.
+        if (getSystemService(PowerManager::class.java).isInteractive) startTicking()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -129,10 +157,19 @@ class OverlayService : Service() {
     override fun onDestroy() {
         super.onDestroy()
         isRunning = false
-        handler.removeCallbacks(tickRunnable)
+        stopTicking()
+        unregisterReceiver(screenReceiver)
         unregisterReceiver(settingsReceiver)
         if (::overlayView.isInitialized) windowManager.removeView(overlayView)
     }
+
+    private fun startTicking() {
+        handler.removeCallbacks(tickRunnable) // never run two tick loops
+        lastSyncMs = 0L // usage may have changed while paused: resync on the first tick
+        handler.post(tickRunnable)
+    }
+
+    private fun stopTicking() = handler.removeCallbacks(tickRunnable)
 
     // ── Overlay setup ─────────────────────────────────────────────
 
@@ -140,6 +177,7 @@ class OverlayService : Service() {
         overlayView = LayoutInflater.from(uiContext).inflate(R.layout.overlay_view, null)
         tvAppName = overlayView.findViewById(R.id.tvAppName)
         tvTime = overlayView.findViewById(R.id.tvTime)
+        tvOpens = overlayView.findViewById(R.id.tvOpens)
 
         // x/y are plain screen coordinates: we work out the safe area ourselves
         // (overlaySafeArea), so tell Android not to shift the window for system
@@ -283,7 +321,11 @@ class OverlayService : Service() {
         val stale = now - lastSyncMs >= 30_000L
 
         if (appChanged || stale) {
-            displayMs = tracker.getTodayUsageTime(app)
+            // Opens only change when you switch apps, so they're refreshed here,
+            // on syncs; the time ticks up locally in between.
+            val usage = tracker.getTodayUsage(app)
+            displayMs = usage.timeMs
+            tvOpens.text = tracker.formatOpens(usage.opens)
             lastSyncMs = now
             if (appChanged) {
                 syncedApp = app

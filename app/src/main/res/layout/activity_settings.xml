@@ -113,6 +113,24 @@
             />
 
             <CheckBox
+                android:id="@+id/switchOpens"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Show Times Opened"
+            />
+
+            <!-- How opens are counted; keep in sync with AppUsageTracker.getUsageSince -->
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="32dp"
+                android:layout_marginBottom="8dp"
+                android:text="Counts each visit to the app today. Coming back within 30 seconds counts as the same visit, visits shorter than 1 second are ignored, and unlocking your phone straight into the app counts as a new visit."
+                android:textSize="13sp"
+                android:textColor="?android:attr/textColorSecondary"
+            />
+
+            <CheckBox
                 android:id="@+id/switchDarkTheme"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"

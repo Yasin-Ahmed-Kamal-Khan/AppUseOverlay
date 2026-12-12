@@ -15,6 +15,8 @@ data class OverlayConfig(
     val posXFrac: Float = 0f,
     val posYFrac: Float = 0.1f,
     val showAppName: Boolean = true,
+    /** Show how many times the app has been opened today. */
+    val showOpens: Boolean = true,
     val darkTheme: Boolean = true
 )
 
@@ -46,6 +48,7 @@ class OverlaySettings(context: Context) {
             posXFrac = prefs.getFloat("pos_x_frac", 0f),
             posYFrac = prefs.getFloat("pos_y_frac", 0.1f),
             showAppName = prefs.getBoolean("show_app_name", true),
+            showOpens = prefs.getBoolean("show_opens", true),
             darkTheme = prefs.getBoolean("dark_theme", true)
         )
         set(value) {
@@ -58,6 +61,7 @@ class OverlaySettings(context: Context) {
                     remove("pos_x") // old pixel position, no longer used
                     remove("pos_y")
                     putBoolean("show_app_name", value.showAppName)
+                    putBoolean("show_opens", value.showOpens)
                     putBoolean("dark_theme", value.darkTheme)
                 }.apply()
             } catch (e: Exception) {

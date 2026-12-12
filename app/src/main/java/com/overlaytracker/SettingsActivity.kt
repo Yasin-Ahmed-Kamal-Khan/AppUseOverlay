@@ -32,6 +32,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var seekSize: SeekBar
     private lateinit var tvSizeValue: TextView
     private lateinit var switchAppName: CheckBox
+    private lateinit var switchOpens: CheckBox
     private lateinit var switchDarkTheme: CheckBox
     private lateinit var preview: View
     private lateinit var savedBadge: SavedBadge
@@ -50,6 +51,7 @@ class SettingsActivity : AppCompatActivity() {
         seekSize = findViewById(R.id.seekSize)
         tvSizeValue = findViewById(R.id.tvSizeValue)
         switchAppName = findViewById(R.id.switchAppName)
+        switchOpens = findViewById(R.id.switchOpens)
         switchDarkTheme = findViewById(R.id.switchDarkTheme)
 
         // The preview is an <include> of overlay_view, whose root is cardOverlay.
@@ -57,6 +59,7 @@ class SettingsActivity : AppCompatActivity() {
         savedBadge = SavedBadge(findViewById(R.id.savedBadge))
         preview.findViewById<TextView>(R.id.tvAppName).text = "Example App"
         preview.findViewById<TextView>(R.id.tvTime).text = "01:23:45"
+        preview.findViewById<TextView>(R.id.tvOpens).text = "Opened 7 times"
 
         loadSettings()
         setupListeners()
@@ -76,6 +79,7 @@ class SettingsActivity : AppCompatActivity() {
         seekSize.progress = sizeIndexFor(c.sizeScale)
         updateSizeLabel(sizeScaleAt(seekSize.progress))
         switchAppName.isChecked = c.showAppName
+        switchOpens.isChecked = c.showOpens
         switchDarkTheme.isChecked = c.darkTheme
         updatePreview()
     }
@@ -85,6 +89,7 @@ class SettingsActivity : AppCompatActivity() {
         opacity = 0.3f + seekOpacity.progress / 100f,
         sizeScale = sizeScaleAt(seekSize.progress),
         showAppName = switchAppName.isChecked,
+        showOpens = switchOpens.isChecked,
         darkTheme = switchDarkTheme.isChecked
     )
 
@@ -106,6 +111,7 @@ class SettingsActivity : AppCompatActivity() {
         seekOpacity.setOnSeekBarChangeListener(simpleListener(::saveAndBroadcast))
         seekSize.setOnSeekBarChangeListener(simpleListener(::saveAndBroadcast))
         switchAppName.setOnCheckedChangeListener { _, _ -> saveAndBroadcast() }
+        switchOpens.setOnCheckedChangeListener { _, _ -> saveAndBroadcast() }
         switchDarkTheme.setOnCheckedChangeListener { _, _ -> saveAndBroadcast() }
     }
 

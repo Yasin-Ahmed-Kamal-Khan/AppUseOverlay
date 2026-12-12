@@ -18,19 +18,23 @@ fun applyOverlayStyle(root: View, cfg: OverlayConfig) {
     val card = root as CardView
     val tvAppName = root.findViewById<TextView>(R.id.tvAppName)
     val tvTime = root.findViewById<TextView>(R.id.tvTime)
+    val tvOpens = root.findViewById<TextView>(R.id.tvOpens)
 
     root.alpha = cfg.opacity
     scaleViewTree(root, cfg.sizeScale)
     tvAppName.visibility = if (cfg.showAppName) View.VISIBLE else View.GONE
+    tvOpens.visibility = if (cfg.showOpens) View.VISIBLE else View.GONE
 
     if (cfg.darkTheme) {
         card.setCardBackgroundColor(0xCC1A1A2E.toInt())
         tvTime.setTextColor(0xFF4FC3F7.toInt())
         tvAppName.setTextColor(0xFFFFFFFF.toInt())
+        tvOpens.setTextColor(0xB3FFFFFF.toInt())
     } else {
         card.setCardBackgroundColor(0xCCF8F9FA.toInt())
         tvTime.setTextColor(0xFF1565C0.toInt())
         tvAppName.setTextColor(0xFF212121.toInt())
+        tvOpens.setTextColor(0xB3212121.toInt())
     }
 }
 
