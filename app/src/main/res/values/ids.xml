@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<resources>
+    <!-- View tag key: original (100%) sizes of an overlay view, see OverlayStyle.kt -->
+    <item type="id" name="tag_base_dims" />
+</resources>
