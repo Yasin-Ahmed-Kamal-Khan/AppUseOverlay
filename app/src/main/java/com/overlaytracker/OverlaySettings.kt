@@ -7,8 +7,13 @@ import android.content.SharedPreferences
 data class OverlayConfig(
     val opacity: Float = 0.85f,
     val sizeScale: Float = 1.0f,
-    val posX: Int = 50,
-    val posY: Int = 100,
+    /**
+     * Position as a fraction (0-1) of the space the overlay can move in:
+     * 0 = left/top edge, 1 = right/bottom edge of the safe area. Keeps the
+     * overlay in the equivalent place after rotation, and always on screen.
+     */
+    val posXFrac: Float = 0f,
+    val posYFrac: Float = 0.1f,
     val showAppName: Boolean = true,
     val darkTheme: Boolean = true
 )
@@ -34,8 +39,8 @@ class OverlaySettings(context: Context) {
         get() = OverlayConfig(
             opacity = prefs.getFloat("opacity", 0.85f),
             sizeScale = prefs.getFloat("size_scale", 1.0f),
-            posX = prefs.getInt("pos_x", 50),
-            posY = prefs.getInt("pos_y", 100),
+            posXFrac = prefs.getFloat("pos_x_frac", 0f),
+            posYFrac = prefs.getFloat("pos_y_frac", 0.1f),
             showAppName = prefs.getBoolean("show_app_name", true),
             darkTheme = prefs.getBoolean("dark_theme", true)
         )
@@ -44,8 +49,10 @@ class OverlaySettings(context: Context) {
                 prefs.edit().apply {
                     putFloat("opacity", value.opacity)
                     putFloat("size_scale", value.sizeScale)
-                    putInt("pos_x", value.posX)
-                    putInt("pos_y", value.posY)
+                    putFloat("pos_x_frac", value.posXFrac)
+                    putFloat("pos_y_frac", value.posYFrac)
+                    remove("pos_x") // old pixel position, no longer used
+                    remove("pos_y")
                     putBoolean("show_app_name", value.showAppName)
                     putBoolean("dark_theme", value.darkTheme)
                 }.apply()

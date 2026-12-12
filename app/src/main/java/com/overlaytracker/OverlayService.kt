@@ -6,7 +6,10 @@ import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
 import android.content.pm.ServiceInfo
+import android.content.res.Configuration
 import android.graphics.PixelFormat
+import android.graphics.Rect
+import android.hardware.display.DisplayManager
 import android.os.Build
 import android.os.Handler
 import android.os.IBinder
@@ -17,6 +20,7 @@ import android.widget.TextView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlin.math.abs
+import kotlin.math.roundToInt
 
 class OverlayService : Service() {
 
@@ -36,6 +40,12 @@ class OverlayService : Service() {
     }
 
     // ── Core components ───────────────────────────────────────────
+    /**
+     * Context the overlay window lives in. On Android 11+ this is a window
+     * context tied to the display, which reports the real current screen size
+     * (including after rotation); earlier versions use the service itself.
+     */
+    private lateinit var uiContext: Context
     private lateinit var windowManager: WindowManager
     private lateinit var overlayView: View
     private lateinit var params: WindowManager.LayoutParams
@@ -54,6 +64,10 @@ class OverlayService : Service() {
 
     /** Cached copy of the hidden-apps setting; refreshed in applySettings(). */
     private var hiddenApps: Set<String> = emptySet()
+
+    /** Cached position fractions (see OverlayConfig); refreshed in applySettings(). */
+    private var posXFrac = 0f
+    private var posYFrac = 0f
 
     // ── Runnables & receivers ─────────────────────────────────────
     private val tickRunnable = object : Runnable {
@@ -75,7 +89,14 @@ class OverlayService : Service() {
     override fun onCreate() {
         super.onCreate()
         isRunning = true
-        windowManager = getSystemService(WINDOW_SERVICE) as WindowManager
+        uiContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            val display = getSystemService(DisplayManager::class.java)
+                .getDisplay(Display.DEFAULT_DISPLAY)
+            createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+        } else {
+            this
+        }
+        windowManager = uiContext.getSystemService(WindowManager::class.java)
         settings = OverlaySettings(this)
         tracker = AppUsageTracker(this)
 
@@ -99,6 +120,12 @@ class OverlayService : Service() {
         return START_STICKY
     }
 
+    /** Rotation (or a screen-size change): re-place the overlay in the new area. */
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        if (::overlayView.isInitialized) overlayView.post { placeOverlay() }
+    }
+
     override fun onDestroy() {
         super.onDestroy()
         isRunning = false
@@ -110,23 +137,32 @@ class OverlayService : Service() {
     // ── Overlay setup ─────────────────────────────────────────────
 
     private fun setupOverlay() {
-        overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_view, null)
+        overlayView = LayoutInflater.from(uiContext).inflate(R.layout.overlay_view, null)
         tvAppName = overlayView.findViewById(R.id.tvAppName)
         tvTime = overlayView.findViewById(R.id.tvTime)
 
-        val cfg = settings.config
+        // x/y are plain screen coordinates: we work out the safe area ourselves
+        // (overlaySafeArea), so tell Android not to shift the window for system
+        // bars or the cutout. FLAG_LAYOUT_NO_LIMITS was removed: it allowed the
+        // window to sit off-screen.
         params = WindowManager.LayoutParams(
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.WRAP_CONTENT,
             WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
             WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE or
-                    WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS or
+                    WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN or
                     WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL,
             PixelFormat.TRANSLUCENT
         ).apply {
             gravity = Gravity.TOP or Gravity.START
-            x = cfg.posX
-            y = cfg.posY
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                fitInsetsTypes = 0
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                layoutInDisplayCutoutMode =
+                    WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES
+            }
         }
 
         setupDrag()
@@ -137,8 +173,42 @@ class OverlayService : Service() {
             })
         }
 
+        // Whenever the overlay's size changes (size setting, app name length,
+        // first layout), re-place it so it stays in position and on screen.
+        // Posted, because moving the window from inside a layout pass isn't allowed.
+        overlayView.addOnLayoutChangeListener { _, l, t, r, b, oldL, oldT, oldR, oldB ->
+            if (r - l != oldR - oldL || b - t != oldB - oldT) overlayView.post { placeOverlay() }
+        }
+
         windowManager.addView(overlayView, params)
         applySettings()
+    }
+
+    // ── Positioning ───────────────────────────────────────────────
+
+    /**
+     * Moves the window to the saved fractional position within the safe area.
+     * Because the position is a fraction of the space the overlay can move in,
+     * the result is always fully on screen.
+     */
+    private fun placeOverlay() {
+        val w = overlayView.width
+        val h = overlayView.height
+        if (w == 0 || h == 0) return // hidden or not laid out yet
+
+        val area = overlaySafeArea(uiContext, windowManager)
+        params.x = area.left + (posXFrac * (area.width() - w).coerceAtLeast(0)).roundToInt()
+        params.y = area.top + (posYFrac * (area.height() - h).coerceAtLeast(0)).roundToInt()
+        windowManager.updateViewLayout(overlayView, params)
+    }
+
+    /** Converts a window position back into fractions of the movable space. */
+    private fun fractionsFor(x: Int, y: Int, area: Rect): Pair<Float, Float> {
+        val travelX = area.width() - overlayView.width
+        val travelY = area.height() - overlayView.height
+        val fx = if (travelX > 0) (x - area.left).toFloat() / travelX else 0f
+        val fy = if (travelY > 0) (y - area.top).toFloat() / travelY else 0f
+        return fx.coerceIn(0f, 1f) to fy.coerceIn(0f, 1f)
     }
 
     private fun setupDrag() {
@@ -147,12 +217,14 @@ class OverlayService : Service() {
         var initTouchX = 0f;
         var initTouchY = 0f
         var dragging = false
+        var area = Rect()
 
         overlayView.setOnTouchListener { v, event ->
             when (event.action) {
                 MotionEvent.ACTION_DOWN -> {
                     initX = params.x; initY = params.y
                     initTouchX = event.rawX; initTouchY = event.rawY
+                    area = overlaySafeArea(uiContext, windowManager)
                     dragging = false; true
                 }
 
@@ -161,8 +233,11 @@ class OverlayService : Service() {
                     val dy = (event.rawY - initTouchY).toInt()
                     if (abs(dx) > 5 || abs(dy) > 5) dragging = true
                     if (dragging) {
-                        params.x = initX + dx
-                        params.y = initY + dy
+                        // Clamp so it can't be dragged off screen or under the bars.
+                        val maxX = (area.right - overlayView.width).coerceAtLeast(area.left)
+                        val maxY = (area.bottom - overlayView.height).coerceAtLeast(area.top)
+                        params.x = (initX + dx).coerceIn(area.left, maxX)
+                        params.y = (initY + dy).coerceIn(area.top, maxY)
                         windowManager.updateViewLayout(overlayView, params)
                     }
                     true
@@ -170,8 +245,10 @@ class OverlayService : Service() {
 
                 MotionEvent.ACTION_UP -> {
                     if (dragging) {
-                        // Persist dragged position
-                        settings.config = settings.config.copy(posX = params.x, posY = params.y)
+                        // Save the dragged position as fractions of the movable space.
+                        val (fx, fy) = fractionsFor(params.x, params.y, area)
+                        posXFrac = fx; posYFrac = fy
+                        settings.config = settings.config.copy(posXFrac = fx, posYFrac = fy)
                     } else {
                         v.performClick()
                     }
@@ -225,9 +302,12 @@ class OverlayService : Service() {
         if (!::overlayView.isInitialized) return
         val cfg = settings.config
         hiddenApps = settings.hiddenApps
+        posXFrac = cfg.posXFrac
+        posYFrac = cfg.posYFrac
 
         applyOverlayStyle(overlayView, cfg)
         windowManager.updateViewLayout(overlayView, params)
+        overlayView.post { placeOverlay() } // e.g. after "Reset", which resets the position
     }
 
     // ── Notification ──────────────────────────────────────────────
