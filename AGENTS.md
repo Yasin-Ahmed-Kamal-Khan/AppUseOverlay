@@ -10,8 +10,9 @@ has been used today (counted from midnight), using `UsageStatsManager`.
 
 - Language: Kotlin, with XML views (no Compose)
 - `minSdk` 26, `targetSdk`/`compileSdk` 34
-- Gradle 9.7.1, AGP 9.4.1, Kotlin 2.2.10, daemon on JDK 21 (see `gradle/gradle-daemon-jvm.properties`)
+- Gradle 9.7.1, AGP 9.4.1 with built-in Kotlin (2.2.10, no separate Kotlin plugin), daemon on JDK 21 (see `gradle/gradle-daemon-jvm.properties`)
 - There are no automated tests yet
+- The build should have zero warnings; keep it that way (check with `./gradlew assembleDebug --warning-mode=all`)
 
 ## Layout
 
