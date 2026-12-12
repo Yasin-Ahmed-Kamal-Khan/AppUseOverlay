@@ -1,6 +1,7 @@
 package com.overlaytracker
 
 import android.content.Context
+import android.content.Intent
 import android.content.SharedPreferences
 
 data class OverlayConfig(
@@ -18,6 +19,11 @@ class OverlaySettings(context: Context) {
         const val ACTION_SETTINGS_CHANGED = "com.overlaytracker.SETTINGS_CHANGED"
         private const val PREFS_NAME = "overlay_prefs"
         private const val KEY_HIDDEN_APPS = "hidden_apps"
+
+        /** Tells a running OverlayService to re-read its settings. */
+        fun notifyChanged(context: Context) = context.sendBroadcast(
+            Intent(ACTION_SETTINGS_CHANGED).setPackage(context.packageName)
+        )
     }
 
     private val prefs: SharedPreferences =

@@ -1,6 +1,5 @@
 package com.overlaytracker
 
-import android.content.Intent
 import android.os.Bundle
 import android.widget.Button
 import android.widget.CheckBox
@@ -81,9 +80,7 @@ class SettingsActivity : AppCompatActivity() {
         broadcast()
     }
 
-    private fun broadcast() = sendBroadcast(
-        Intent(OverlaySettings.ACTION_SETTINGS_CHANGED).apply { `package` = packageName }
-    )
+    private fun broadcast() = OverlaySettings.notifyChanged(this)
 
     private fun updateOpacityLabel(v: Float) {
         tvOpacityValue.text = "${(v * 100).toInt()}%"

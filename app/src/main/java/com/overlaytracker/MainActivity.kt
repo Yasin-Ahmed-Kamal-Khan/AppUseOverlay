@@ -16,6 +16,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var btnGrantUsage: Button
     private lateinit var btnStartStop: Button
     private lateinit var btnSettings: Button
+    private lateinit var btnChooseApps: Button
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -27,6 +28,7 @@ class MainActivity : AppCompatActivity() {
         btnGrantUsage = findViewById(R.id.btnGrantUsage)
         btnStartStop = findViewById(R.id.btnStartStop)
         btnSettings = findViewById(R.id.btnSettings)
+        btnChooseApps = findViewById(R.id.btnChooseApps)
 
         btnGrantOverlay.setOnClickListener {
             startActivity(
@@ -46,6 +48,9 @@ class MainActivity : AppCompatActivity() {
         }
         btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
+        }
+        btnChooseApps.setOnClickListener {
+            startActivity(Intent(this, ChooseAppsActivity::class.java))
         }
     }
 

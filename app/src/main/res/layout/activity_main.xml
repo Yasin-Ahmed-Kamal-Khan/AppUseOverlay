@@ -101,6 +101,16 @@
         android:text="Overlay Settings"
         style="@style/Widget.MaterialComponents.Button.OutlinedButton"
         android:textSize="16sp"
+        android:layout_marginBottom="12dp"
+    />
+
+    <Button
+        android:id="@+id/btnChooseApps"
+        android:layout_width="match_parent"
+        android:layout_height="56dp"
+        android:text="Choose Apps"
+        style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+        android:textSize="16sp"
     />
 
 </LinearLayout>

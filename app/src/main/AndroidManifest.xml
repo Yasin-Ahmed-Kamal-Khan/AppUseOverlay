@@ -56,6 +56,12 @@
             android:label="Overlay Settings"
         />
 
+        <activity
+            android:name=".ChooseAppsActivity"
+            android:exported="false"
+            android:label="Choose Apps"
+        />
+
         <service
             android:name=".OverlayService"
             android:enabled="true"
