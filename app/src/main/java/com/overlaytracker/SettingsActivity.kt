@@ -1,6 +1,7 @@
 package com.overlaytracker
 
 import android.os.Bundle
+import android.view.View
 import android.widget.Button
 import android.widget.CheckBox
 import android.widget.SeekBar
@@ -32,6 +33,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var tvSizeValue: TextView
     private lateinit var switchAppName: CheckBox
     private lateinit var switchDarkTheme: CheckBox
+    private lateinit var preview: View
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -48,6 +50,11 @@ class SettingsActivity : AppCompatActivity() {
         tvSizeValue = findViewById(R.id.tvSizeValue)
         switchAppName = findViewById(R.id.switchAppName)
         switchDarkTheme = findViewById(R.id.switchDarkTheme)
+
+        // The preview is an <include> of overlay_view, whose root is cardOverlay.
+        preview = findViewById(R.id.cardOverlay)
+        preview.findViewById<TextView>(R.id.tvAppName).text = "Example App"
+        preview.findViewById<TextView>(R.id.tvTime).text = "01:23:45"
 
         loadSettings()
         setupListeners()
@@ -67,7 +74,18 @@ class SettingsActivity : AppCompatActivity() {
         updateSizeLabel(sizeScaleAt(seekSize.progress))
         switchAppName.isChecked = c.showAppName
         switchDarkTheme.isChecked = c.darkTheme
+        updatePreview()
     }
+
+    /** The options as currently set on screen (may not be saved yet). */
+    private fun currentConfig() = settings.config.copy(
+        opacity = 0.3f + seekOpacity.progress / 100f,
+        sizeScale = sizeScaleAt(seekSize.progress),
+        showAppName = switchAppName.isChecked,
+        darkTheme = switchDarkTheme.isChecked
+    )
+
+    private fun updatePreview() = applyOverlayStyle(preview, currentConfig())
 
     private fun setupListeners() {
         fun simpleListener(onStop: () -> Unit) = object : SeekBar.OnSeekBarChangeListener {
@@ -76,6 +94,7 @@ class SettingsActivity : AppCompatActivity() {
                     R.id.seekOpacity -> updateOpacityLabel(0.3f + p / 100f)
                     R.id.seekSize -> updateSizeLabel(sizeScaleAt(p))
                 }
+                updatePreview() // live while dragging; saving waits for release
             }
 
             override fun onStartTrackingTouch(sb: SeekBar) {}
@@ -88,12 +107,8 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun saveAndBroadcast() {
-        settings.config = settings.config.copy(
-            opacity = 0.3f + seekOpacity.progress / 100f,
-            sizeScale = sizeScaleAt(seekSize.progress),
-            showAppName = switchAppName.isChecked,
-            darkTheme = switchDarkTheme.isChecked
-        )
+        settings.config = currentConfig()
+        updatePreview()
         broadcast()
     }
 

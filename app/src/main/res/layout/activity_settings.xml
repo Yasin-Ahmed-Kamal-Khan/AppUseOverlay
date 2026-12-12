@@ -4,97 +4,127 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    android:padding="16dp"
 >
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Overlay Opacity"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:layout_marginTop="16dp"
-    />
-
-    <LinearLayout
+    <!--
+        Live preview, pinned above the scrolling options. Uses the real
+        overlay layout; tall enough for the largest (150%) size.
+    -->
+    <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:layout_height="180dp"
+        android:background="@drawable/preview_bg"
     >
-        <SeekBar
-            android:id="@+id/seekOpacity"
-            android:layout_width="0dp"
+        <include
+            layout="@layout/overlay_view"
+            android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:max="70"
+            android:layout_gravity="center"
         />
-        <TextView
-            android:id="@+id/tvOpacityValue"
-            android:layout_width="50dp"
-            android:layout_height="wrap_content"
-            android:text="85%"
-            android:textAlignment="center"
-            android:textSize="14sp"
-        />
-    </LinearLayout>
+    </FrameLayout>
 
-    <TextView
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:text="Overlay Size"
-        android:textSize="16sp"
-        android:textStyle="bold"
-        android:layout_marginTop="16dp"
-    />
-
-    <LinearLayout
+    <ScrollView
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:gravity="center_vertical"
+        android:layout_height="0dp"
+        android:layout_weight="1"
     >
-        <!-- 10 presets (60%-150%); the Discrete style draws a tick per preset -->
-        <SeekBar
-            android:id="@+id/seekSize"
-            style="@style/Widget.AppCompat.SeekBar.Discrete"
-            android:layout_width="0dp"
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:max="9"
-        />
-        <TextView
-            android:id="@+id/tvSizeValue"
-            android:layout_width="50dp"
-            android:layout_height="wrap_content"
-            android:text="100%"
-            android:textAlignment="center"
-            android:textSize="14sp"
-        />
-    </LinearLayout>
+            android:orientation="vertical"
+            android:padding="16dp"
+        >
 
-    <!-- Changed to CheckBox (simpler, no theme issues) -->
-    <CheckBox
-        android:id="@+id/switchAppName"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Show App Name"
-        android:layout_marginTop="16dp"
-    />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Overlay Opacity"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginTop="16dp"
+            />
 
-    <CheckBox
-        android:id="@+id/switchDarkTheme"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Dark Theme"
-    />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+            >
+                <SeekBar
+                    android:id="@+id/seekOpacity"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="70"
+                />
+                <TextView
+                    android:id="@+id/tvOpacityValue"
+                    android:layout_width="50dp"
+                    android:layout_height="wrap_content"
+                    android:text="85%"
+                    android:textAlignment="center"
+                    android:textSize="14sp"
+                />
+            </LinearLayout>
 
-    <Button
-        android:id="@+id/btnReset"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:text="Reset to Defaults"
-        android:layout_marginTop="24dp"
-    />
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="Overlay Size"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:layout_marginTop="16dp"
+            />
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+            >
+                <!-- 10 presets (60%-150%); the Discrete style draws a tick per preset -->
+                <SeekBar
+                    android:id="@+id/seekSize"
+                    style="@style/Widget.AppCompat.SeekBar.Discrete"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:max="9"
+                />
+                <TextView
+                    android:id="@+id/tvSizeValue"
+                    android:layout_width="50dp"
+                    android:layout_height="wrap_content"
+                    android:text="100%"
+                    android:textAlignment="center"
+                    android:textSize="14sp"
+                />
+            </LinearLayout>
+
+            <!-- Changed to CheckBox (simpler, no theme issues) -->
+            <CheckBox
+                android:id="@+id/switchAppName"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Show App Name"
+                android:layout_marginTop="16dp"
+            />
+
+            <CheckBox
+                android:id="@+id/switchDarkTheme"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Dark Theme"
+            />
+
+            <Button
+                android:id="@+id/btnReset"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Reset to Defaults"
+                android:layout_marginTop="24dp"
+            />
+        </LinearLayout>
+    </ScrollView>
 
 </LinearLayout>

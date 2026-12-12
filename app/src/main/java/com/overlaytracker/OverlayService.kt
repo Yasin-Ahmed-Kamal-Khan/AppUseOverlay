@@ -14,7 +14,6 @@ import android.os.Looper
 import android.view.*
 import android.widget.ImageView
 import android.widget.TextView
-import androidx.cardview.widget.CardView
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlin.math.abs
@@ -45,7 +44,6 @@ class OverlayService : Service() {
     private val handler = Handler(Looper.getMainLooper())
 
     // ── Overlay view refs ─────────────────────────────────────────
-    private lateinit var cardOverlay: CardView
     private lateinit var tvAppName: TextView
     private lateinit var tvTime: TextView
 
@@ -113,7 +111,6 @@ class OverlayService : Service() {
 
     private fun setupOverlay() {
         overlayView = LayoutInflater.from(this).inflate(R.layout.overlay_view, null)
-        cardOverlay = overlayView.findViewById(R.id.cardOverlay)
         tvAppName = overlayView.findViewById(R.id.tvAppName)
         tvTime = overlayView.findViewById(R.id.tvTime)
 
@@ -229,21 +226,7 @@ class OverlayService : Service() {
         val cfg = settings.config
         hiddenApps = settings.hiddenApps
 
-        overlayView.alpha = cfg.opacity
-        overlayView.scaleX = cfg.sizeScale
-        overlayView.scaleY = cfg.sizeScale
-        tvAppName.visibility = if (cfg.showAppName) View.VISIBLE else View.GONE
-
-        if (cfg.darkTheme) {
-            cardOverlay.setCardBackgroundColor(0xCC1A1A2E.toInt())
-            tvTime.setTextColor(0xFF4FC3F7.toInt())
-            tvAppName.setTextColor(0xFFFFFFFF.toInt())
-        } else {
-            cardOverlay.setCardBackgroundColor(0xCCF8F9FA.toInt())
-            tvTime.setTextColor(0xFF1565C0.toInt())
-            tvAppName.setTextColor(0xFF212121.toInt())
-        }
-
+        applyOverlayStyle(overlayView, cfg)
         windowManager.updateViewLayout(overlayView, params)
     }
 

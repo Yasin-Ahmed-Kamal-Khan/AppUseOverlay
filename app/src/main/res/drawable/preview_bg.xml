@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Stand-in "wallpaper" behind the overlay preview, so opacity is visible -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:angle="315"
+        android:startColor="#5C6BC0"
+        android:centerColor="#EC407A"
+        android:endColor="#FFCA28"
+    />
+</shape>
