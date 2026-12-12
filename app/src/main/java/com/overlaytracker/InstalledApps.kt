@@ -15,6 +15,8 @@ data class AppEntry(
     val icon: Drawable,
     /** Foreground time today in milliseconds (0 if not used today). */
     val todayUsageMs: Long,
+    /** Foreground time over the last 7 days in milliseconds. */
+    val last7DaysUsageMs: Long,
     /** True for the home-screen (launcher) app. */
     val isHome: Boolean,
 )
@@ -34,7 +36,9 @@ object InstalledApps {
      */
     suspend fun load(context: Context): List<AppEntry> = withContext(Dispatchers.IO) {
         val pm = context.packageManager
-        val usage = AppUsageTracker(context).getTodayUsageTimes()
+        val tracker = AppUsageTracker(context)
+        val todayUsage = tracker.getTodayUsageTimes()
+        val last7DaysUsage = tracker.getLast7DaysUsageTimes()
 
         val launcherPackages = pm.queryIntentActivities(
             Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_LAUNCHER), 0
@@ -57,7 +61,8 @@ object InstalledApps {
                     packageName = pkg,
                     label = if (isHome) "Home screen ($appLabel)" else appLabel,
                     icon = pm.getApplicationIcon(info),
-                    todayUsageMs = usage[pkg] ?: 0L,
+                    todayUsageMs = todayUsage[pkg] ?: 0L,
+                    last7DaysUsageMs = last7DaysUsage[pkg] ?: 0L,
                     isHome = isHome,
                 )
             }

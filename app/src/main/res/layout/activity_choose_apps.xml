@@ -36,7 +36,7 @@
             />
         </com.google.android.material.textfield.TextInputLayout>
 
-        <!-- Sort order: exactly one option is always selected -->
+        <!-- Sort order: exactly one option is always selected. Usage sorts are most-used first. -->
         <com.google.android.material.button.MaterialButtonToggleGroup
             android:id="@+id/sortGroup"
             android:layout_width="match_parent"
@@ -56,12 +56,20 @@
                 android:text="Name"
             />
             <Button
-                android:id="@+id/btnSortUsage"
+                android:id="@+id/btnSortToday"
                 style="@style/Widget.MaterialComponents.Button.OutlinedButton"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_weight="1"
-                android:text="Most used today"
+                android:text="Today"
+            />
+            <Button
+                android:id="@+id/btnSort7Days"
+                style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="Last 7 days"
             />
         </com.google.android.material.button.MaterialButtonToggleGroup>
 

@@ -34,7 +34,14 @@ class ChooseAppsActivity : AppCompatActivity() {
     /** Every loaded app; the adapter shows the subset matching [query]. */
     private var allApps: List<AppEntry> = emptyList()
     private var query = ""
-    private var sortByUsage = false
+    private var sort = AppSort.NAME
+
+    /** Which toggle button represents each sort order. */
+    private val sortButtons = mapOf(
+        AppSort.NAME to R.id.btnSortName,
+        AppSort.TODAY to R.id.btnSortToday,
+        AppSort.LAST_7_DAYS to R.id.btnSort7Days,
+    )
 
     private val adapter = AppsAdapter()
     private lateinit var tvCount: TextView
@@ -67,13 +74,13 @@ class ChooseAppsActivity : AppCompatActivity() {
             applyFilter()
         }
         // Restore the last sort choice, then listen for changes.
-        sortByUsage = settings.sortByUsage
+        sort = settings.appSort
         val sortGroup = findViewById<MaterialButtonToggleGroup>(R.id.sortGroup)
-        sortGroup.check(if (sortByUsage) R.id.btnSortUsage else R.id.btnSortName)
+        sortGroup.check(sortButtons.getValue(sort))
         sortGroup.addOnButtonCheckedListener { _, checkedId, isChecked ->
             if (!isChecked) return@addOnButtonCheckedListener // ignore the "unchecked" half
-            sortByUsage = checkedId == R.id.btnSortUsage
-            settings.sortByUsage = sortByUsage
+            sort = sortButtons.entries.first { it.value == checkedId }.key
+            settings.appSort = sort
             applyFilter()
             rv.scrollToPosition(0)
         }
@@ -96,14 +103,17 @@ class ChooseAppsActivity : AppCompatActivity() {
 
     /**
      * Shows only apps whose name contains the search text (case-insensitive),
-     * in the chosen order. [allApps] is already sorted by name, and sortedBy is
+     * in the chosen order. [allApps] is already sorted by name, and sortedByDescending is
      * stable, so apps with equal usage stay in name order.
      */
     private fun applyFilter() {
         val matching = if (query.isEmpty()) allApps
         else allApps.filter { it.label.contains(query, ignoreCase = true) }
-        val listed = if (sortByUsage) matching.sortedByDescending { it.todayUsageMs }
-        else matching
+        val listed = when (sort) {
+            AppSort.NAME -> matching
+            AppSort.TODAY -> matching.sortedByDescending { it.todayUsageMs }
+            AppSort.LAST_7_DAYS -> matching.sortedByDescending { it.last7DaysUsageMs }
+        }
         adapter.apps = listed
 
         tvCount.text = if (query.isEmpty()) "${allApps.size} apps"
@@ -158,7 +168,7 @@ class ChooseAppsActivity : AppCompatActivity() {
             val app = apps[position]
             holder.icon.setImageDrawable(app.icon)
             holder.label.text = app.label
-            holder.usage.text = formatUsage(app.todayUsageMs)
+            holder.usage.text = formatUsage(app)
 
             // Rows are recycled: clear the old listener before setting the
             // checked state, or it would fire for the previous app.
@@ -179,14 +189,21 @@ class ChooseAppsActivity : AppCompatActivity() {
         val switch: SwitchMaterial = view.findViewById(R.id.switchShow)
     }
 
-    /** e.g. "Not used today", "Under 1m today", "12m today", "1h 05m today". */
-    private fun formatUsage(ms: Long): String {
+    /** e.g. "Not used in 7 days", "Not used today · 2h 10m in 7 days", "12m today · 1h 05m in 7 days". */
+    private fun formatUsage(app: AppEntry): String {
+        if (app.last7DaysUsageMs == 0L) return "Not used in 7 days"
+        val today = if (app.todayUsageMs == 0L) "Not used today"
+        else "${formatDuration(app.todayUsageMs)} today"
+        return "$today · ${formatDuration(app.last7DaysUsageMs)} in 7 days"
+    }
+
+    /** e.g. "<1m", "12m", "1h 05m". */
+    private fun formatDuration(ms: Long): String {
         val totalMin = ms / 60_000
         return when {
-            ms == 0L -> "Not used today"
-            totalMin == 0L -> "Under 1m today"
-            totalMin < 60 -> "${totalMin}m today"
-            else -> "%dh %02dm today".format(totalMin / 60, totalMin % 60)
+            totalMin == 0L -> "<1m"
+            totalMin < 60 -> "${totalMin}m"
+            else -> "%dh %02dm".format(totalMin / 60, totalMin % 60)
         }
     }
 }

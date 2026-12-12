@@ -18,13 +18,17 @@ data class OverlayConfig(
     val darkTheme: Boolean = true
 )
 
+/** Sort orders for the Choose Apps list. Usage sorts are most-used first. */
+enum class AppSort { NAME, TODAY, LAST_7_DAYS }
+
 class OverlaySettings(context: Context) {
 
     companion object {
         const val ACTION_SETTINGS_CHANGED = "com.overlaytracker.SETTINGS_CHANGED"
         private const val PREFS_NAME = "overlay_prefs"
         private const val KEY_HIDDEN_APPS = "hidden_apps"
-        private const val KEY_SORT_BY_USAGE = "choose_apps_sort_by_usage"
+        private const val KEY_SORT = "choose_apps_sort"
+        private const val KEY_SORT_BY_USAGE_OLD = "choose_apps_sort_by_usage" // old on/off setting
 
         /** Tells a running OverlayService to re-read its settings. */
         fun notifyChanged(context: Context) = context.sendBroadcast(
@@ -71,10 +75,16 @@ class OverlaySettings(context: Context) {
         get() = prefs.getStringSet(KEY_HIDDEN_APPS, emptySet())!!.toSet()
         set(value) = prefs.edit().putStringSet(KEY_HIDDEN_APPS, value.toSet()).apply()
 
-    /** Choose Apps sort order: true = most used today first, false = by name. */
-    var sortByUsage: Boolean
-        get() = prefs.getBoolean(KEY_SORT_BY_USAGE, false)
-        set(value) = prefs.edit().putBoolean(KEY_SORT_BY_USAGE, value).apply()
+    /** Choose Apps sort order. */
+    var appSort: AppSort
+        get() = prefs.getString(KEY_SORT, null)
+            ?.let { name -> AppSort.entries.firstOrNull { it.name == name } }
+            // Carry over the old on/off setting (on = most used today).
+            ?: if (prefs.getBoolean(KEY_SORT_BY_USAGE_OLD, false)) AppSort.TODAY else AppSort.NAME
+        set(value) = prefs.edit()
+            .putString(KEY_SORT, value.name)
+            .remove(KEY_SORT_BY_USAGE_OLD)
+            .apply()
 
     fun reset() {
         config = OverlayConfig()

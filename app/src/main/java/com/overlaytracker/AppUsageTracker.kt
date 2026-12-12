@@ -66,21 +66,40 @@ class AppUsageTracker(private val context: Context) {
     fun getTodayUsageTime(packageName: String): Long =
         getTodayUsageTimes()[packageName] ?: 0L
 
-    /**
-     * Total foreground time today for every app that has been used, in
-     * milliseconds, keyed by package name. Makes a single pass over today's
-     * UsageEvents and includes any session that is still live.
-     */
-    fun getTodayUsageTimes(): Map<String, Long> {
-        val now = System.currentTimeMillis()
-        val startOfDay = Calendar.getInstance().apply {
-            set(Calendar.HOUR_OF_DAY, 0)
-            set(Calendar.MINUTE, 0)
-            set(Calendar.SECOND, 0)
-            set(Calendar.MILLISECOND, 0)
-        }.timeInMillis
+    /** Usage today (since midnight) for every app; see [getUsageTimesSince]. */
+    fun getTodayUsageTimes(): Map<String, Long> = getUsageTimesSince(startOfToday())
 
-        val events = usm.queryEvents(startOfDay, now)
+    /**
+     * Usage over the last 7 days for every app: today plus the previous 6
+     * full days, i.e. since midnight 6 days ago (as Digital Wellbeing counts
+     * it). See [getUsageTimesSince]. Staying within 7 calendar days keeps
+     * inside the ~week of history Android retains.
+     */
+    fun getLast7DaysUsageTimes(): Map<String, Long> = getUsageTimesSince(
+        Calendar.getInstance().apply {
+            timeInMillis = startOfToday()
+            add(Calendar.DAY_OF_YEAR, -6)
+        }.timeInMillis
+    )
+
+    private fun startOfToday(): Long = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+    }.timeInMillis
+
+    /**
+     * Total foreground time since [startMs] for every app that has been used,
+     * in milliseconds, keyed by package name. Makes a single pass over the
+     * UsageEvents in that range and includes any session that is still live.
+     *
+     * Android keeps these events for about a week, so ranges much longer than
+     * that will undercount.
+     */
+    fun getUsageTimesSince(startMs: Long): Map<String, Long> {
+        val now = System.currentTimeMillis()
+        val events = usm.queryEvents(startMs, now)
         val event = UsageEvents.Event()
 
         val totals = HashMap<String, Long>()
