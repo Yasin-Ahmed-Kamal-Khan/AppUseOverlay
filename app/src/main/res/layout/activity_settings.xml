@@ -54,18 +54,20 @@
         android:orientation="horizontal"
         android:gravity="center_vertical"
     >
+        <!-- 10 presets (60%-150%); the Discrete style draws a tick per preset -->
         <SeekBar
             android:id="@+id/seekSize"
+            style="@style/Widget.AppCompat.SeekBar.Discrete"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
-            android:max="80"
+            android:max="9"
         />
         <TextView
             android:id="@+id/tvSizeValue"
             android:layout_width="50dp"
             android:layout_height="wrap_content"
-            android:text="Medium"
+            android:text="100%"
             android:textAlignment="center"
             android:textSize="14sp"
         />

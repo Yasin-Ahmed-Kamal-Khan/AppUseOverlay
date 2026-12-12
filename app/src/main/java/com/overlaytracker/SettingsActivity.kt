@@ -8,6 +8,23 @@ import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
 
 class SettingsActivity : AppCompatActivity() {
+
+    companion object {
+        /** Overlay size presets, in percent. The slider position is the index. */
+        private val SIZE_PRESETS = (60..150 step 10).toList()
+
+        /**
+         * Slider position for a saved scale. Saved values from the old
+         * free-moving slider (e.g. 1.07) snap to the nearest preset.
+         */
+        private fun sizeIndexFor(scale: Float): Int {
+            val pct = scale * 100
+            return SIZE_PRESETS.indices.minBy { kotlin.math.abs(SIZE_PRESETS[it] - pct) }
+        }
+
+        private fun sizeScaleAt(index: Int) = SIZE_PRESETS[index] / 100f
+    }
+
     private lateinit var settings: OverlaySettings
     private lateinit var seekOpacity: SeekBar
     private lateinit var tvOpacityValue: TextView
@@ -46,8 +63,8 @@ class SettingsActivity : AppCompatActivity() {
         val c = settings.config
         seekOpacity.progress = ((c.opacity - 0.3f) * 100).toInt()
         updateOpacityLabel(c.opacity)
-        seekSize.progress = ((c.sizeScale - 0.7f) * 100).toInt()
-        updateSizeLabel(c.sizeScale)
+        seekSize.progress = sizeIndexFor(c.sizeScale)
+        updateSizeLabel(sizeScaleAt(seekSize.progress))
         switchAppName.isChecked = c.showAppName
         switchDarkTheme.isChecked = c.darkTheme
     }
@@ -57,7 +74,7 @@ class SettingsActivity : AppCompatActivity() {
             override fun onProgressChanged(sb: SeekBar, p: Int, user: Boolean) {
                 when (sb.id) {
                     R.id.seekOpacity -> updateOpacityLabel(0.3f + p / 100f)
-                    R.id.seekSize -> updateSizeLabel(0.7f + p / 100f)
+                    R.id.seekSize -> updateSizeLabel(sizeScaleAt(p))
                 }
             }
 
@@ -73,7 +90,7 @@ class SettingsActivity : AppCompatActivity() {
     private fun saveAndBroadcast() {
         settings.config = settings.config.copy(
             opacity = 0.3f + seekOpacity.progress / 100f,
-            sizeScale = 0.7f + seekSize.progress / 100f,
+            sizeScale = sizeScaleAt(seekSize.progress),
             showAppName = switchAppName.isChecked,
             darkTheme = switchDarkTheme.isChecked
         )
@@ -87,12 +104,7 @@ class SettingsActivity : AppCompatActivity() {
     }
 
     private fun updateSizeLabel(v: Float) {
-        tvSizeValue.text = when {
-            v < 0.85f -> "Small"
-            v < 1.15f -> "Medium"
-            v < 1.35f -> "Large"
-            else -> "XL"
-        }
+        tvSizeValue.text = "${Math.round(v * 100)}%"
     }
 
     override fun onSupportNavigateUp(): Boolean {
