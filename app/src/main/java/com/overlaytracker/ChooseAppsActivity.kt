@@ -5,14 +5,18 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import android.widget.Button
 import android.widget.ImageView
 import android.widget.ProgressBar
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.core.widget.doAfterTextChanged
 import androidx.lifecycle.lifecycleScope
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.switchmaterial.SwitchMaterial
+import com.google.android.material.textfield.TextInputEditText
+import com.google.android.material.textfield.TextInputLayout
 import kotlinx.coroutines.launch
 
 /**
@@ -26,7 +30,13 @@ class ChooseAppsActivity : AppCompatActivity() {
     /** Working copy of the hidden set; saved on every toggle. */
     private val hidden = mutableSetOf<String>()
 
+    /** Every loaded app; the adapter shows the subset matching [query]. */
+    private var allApps: List<AppEntry> = emptyList()
+    private var query = ""
+
     private val adapter = AppsAdapter()
+    private lateinit var tvCount: TextView
+    private lateinit var tvEmpty: TextView
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -38,19 +48,60 @@ class ChooseAppsActivity : AppCompatActivity() {
 
         val rv = findViewById<RecyclerView>(R.id.rvApps)
         val progress = findViewById<ProgressBar>(R.id.progress)
+        val searchLayout = findViewById<TextInputLayout>(R.id.searchLayout)
+        val btnSelectAll = findViewById<Button>(R.id.btnSelectAll)
+        val btnDeselectAll = findViewById<Button>(R.id.btnDeselectAll)
+        tvCount = findViewById(R.id.tvCount)
+        tvEmpty = findViewById(R.id.tvEmpty)
+
         rv.layoutManager = LinearLayoutManager(this)
         rv.adapter = adapter
 
+        findViewById<TextInputEditText>(R.id.etSearch).doAfterTextChanged {
+            query = it?.toString().orEmpty().trim()
+            applyFilter()
+        }
+        btnSelectAll.setOnClickListener { setShownForListed(true) }
+        btnDeselectAll.setOnClickListener { setShownForListed(false) }
+
         // Load in the background; lifecycleScope cancels this if the screen closes.
+        // Search and buttons stay disabled until there is something to act on.
         lifecycleScope.launch {
-            adapter.apps = InstalledApps.load(applicationContext)
+            allApps = InstalledApps.load(applicationContext)
+            applyFilter()
             progress.visibility = View.GONE
             rv.visibility = View.VISIBLE
+            searchLayout.isEnabled = true
+            btnSelectAll.isEnabled = true
+            btnDeselectAll.isEnabled = true
         }
+    }
+
+    /** Shows only apps whose name contains the search text (case-insensitive). */
+    private fun applyFilter() {
+        val listed = if (query.isEmpty()) allApps
+        else allApps.filter { it.label.contains(query, ignoreCase = true) }
+        adapter.apps = listed
+
+        tvCount.text = if (query.isEmpty()) "${allApps.size} apps"
+        else "Showing ${listed.size} of ${allApps.size} apps"
+        tvEmpty.visibility = if (listed.isEmpty() && query.isNotEmpty()) View.VISIBLE else View.GONE
     }
 
     private fun setShown(packageName: String, shown: Boolean) {
         if (shown) hidden -= packageName else hidden += packageName
+        save()
+    }
+
+    /** Select all / Deselect all: applies only to the apps currently listed. */
+    private fun setShownForListed(shown: Boolean) {
+        val packages = adapter.apps.map { it.packageName }
+        if (shown) hidden -= packages.toSet() else hidden += packages
+        save()
+        adapter.refresh()
+    }
+
+    private fun save() {
         settings.hiddenApps = hidden
         OverlaySettings.notifyChanged(this)
     }
@@ -66,9 +117,12 @@ class ChooseAppsActivity : AppCompatActivity() {
         var apps: List<AppEntry> = emptyList()
             set(value) {
                 field = value
-                @SuppressLint("NotifyDataSetChanged") // whole list replaced at once
-                notifyDataSetChanged()
+                refresh()
             }
+
+        /** Re-binds every row, e.g. after the list or many switches change at once. */
+        @SuppressLint("NotifyDataSetChanged")
+        fun refresh() = notifyDataSetChanged()
 
         override fun getItemCount() = apps.size
 
