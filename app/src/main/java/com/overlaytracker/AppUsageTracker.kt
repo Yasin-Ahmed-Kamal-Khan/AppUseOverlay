@@ -61,6 +61,9 @@ class AppUsageTracker(private val context: Context) {
     // Note: ACTIVITY_RESUMED / ACTIVITY_PAUSED are the API 29 names for the old
     // MOVE_TO_FOREGROUND / MOVE_TO_BACKGROUND events. They have the same values
     // (1 and 2) and are inlined at compile time, so they work on API 26+ too.
+    // The other event types used below (screen off, lock screen, shutdown,
+    // startup, activity stopped) are newer (API 28-29); on older versions they
+    // simply never appear, and counting falls back to resumed/paused pairs.
 
     /** Total foreground time today for [packageName], in milliseconds. */
     fun getTodayUsageTime(packageName: String): Long =
@@ -103,22 +106,52 @@ class AppUsageTracker(private val context: Context) {
         val event = UsageEvents.Event()
 
         val totals = HashMap<String, Long>()
-        val fgStart = HashMap<String, Long>() // apps currently in the foreground
+        // Open screens per app ("activities"), and when each app's session
+        // began, i.e. when its first screen opened. An app is in use while any
+        // of its screens is open, so multi-screen apps are counted correctly.
+        val openActivities = HashMap<String, MutableSet<String>>()
+        val sessionStart = HashMap<String, Long>()
+
+        fun endSession(pkg: String, at: Long) {
+            openActivities.remove(pkg)
+            sessionStart.remove(pkg)?.let { start ->
+                totals[pkg] = (totals[pkg] ?: 0L) + (at - start)
+            }
+        }
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
             val pkg = event.packageName
+            val activity = event.className ?: ""
             when (event.eventType) {
-                UsageEvents.Event.ACTIVITY_RESUMED -> fgStart[pkg] = event.timeStamp
+                UsageEvents.Event.ACTIVITY_RESUMED -> {
+                    val open = openActivities.getOrPut(pkg) { mutableSetOf() }
+                    if (open.isEmpty()) sessionStart[pkg] = event.timeStamp
+                    open += activity
+                }
 
-                UsageEvents.Event.ACTIVITY_PAUSED -> fgStart.remove(pkg)?.let { start ->
-                    totals[pkg] = (totals[pkg] ?: 0L) + (event.timeStamp - start)
+                // STOPPED is a backup for when an app's PAUSED event is missing.
+                UsageEvents.Event.ACTIVITY_PAUSED,
+                UsageEvents.Event.ACTIVITY_STOPPED -> {
+                    val open = openActivities[pkg] ?: continue
+                    open -= activity
+                    if (open.isEmpty()) endSession(pkg, event.timeStamp)
+                }
+
+                // Nothing can be in use past these points. Closing every open
+                // session here stops a missing close event (e.g. the app's
+                // process was killed) from counting until now, potentially days.
+                UsageEvents.Event.SCREEN_NON_INTERACTIVE,
+                UsageEvents.Event.KEYGUARD_SHOWN,
+                UsageEvents.Event.DEVICE_SHUTDOWN,
+                UsageEvents.Event.DEVICE_STARTUP -> {
+                    for (open in sessionStart.keys.toList()) endSession(open, event.timeStamp)
                 }
             }
         }
 
-        // Add sessions that are still live
-        for ((pkg, start) in fgStart) {
+        // Sessions still open now are apps currently on screen: count them up to now.
+        for ((pkg, start) in sessionStart) {
             totals[pkg] = (totals[pkg] ?: 0L) + (now - start)
         }
         return totals
