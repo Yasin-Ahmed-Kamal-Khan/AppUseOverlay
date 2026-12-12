@@ -1,7 +1,13 @@
-# Gradle
+# Gradle / Kotlin
 .gradle/
+.kotlin/
 build/
 *.apk
+*.aab
+
+# Signing keys (never commit)
+*.jks
+*.keystore
 
 # IDE
 .idea/
