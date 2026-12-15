@@ -4,7 +4,6 @@ import android.app.AppOpsManager
 import android.app.usage.UsageEvents
 import android.app.usage.UsageStatsManager
 import android.content.Context
-import android.os.Build
 import android.os.Process
 import java.util.Calendar
 
@@ -32,14 +31,12 @@ class AppUsageTracker(private val context: Context) {
 
     fun hasUsageStatsPermission(): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
-        val op = AppOpsManager.OPSTR_GET_USAGE_STATS
-        val mode = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            appOps.unsafeCheckOpNoThrow(op, Process.myUid(), context.packageName)
-        } else {
-            // Replacement above is API 29+; the old call is still correct on 26-28.
-            @Suppress("DEPRECATION")
-            appOps.checkOpNoThrow(op, Process.myUid(), context.packageName)
-        }
+        // checkOpNoThrow was deprecated in API 29 for unsafeCheckOpNoThrow, then
+        // un-deprecated in API 36 (which deprecated unsafeCheckOpNoThrow instead).
+        // It works on every version we support.
+        val mode = appOps.checkOpNoThrow(
+            AppOpsManager.OPSTR_GET_USAGE_STATS, Process.myUid(), context.packageName
+        )
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
