@@ -213,8 +213,13 @@ class OverlayService : Service() {
         setupDrag()
 
         overlayView.findViewById<ImageView>(R.id.btnSettings).setOnClickListener {
+            // Reuse an open Settings screen instead of stacking another copy:
+            // SINGLE_TOP does nothing if it's already showing, CLEAR_TOP returns
+            // to it if it's further back.
             startActivity(Intent(this, SettingsActivity::class.java).apply {
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP
             })
         }
 
