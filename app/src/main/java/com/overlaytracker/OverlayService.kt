@@ -108,7 +108,14 @@ class OverlayService : Service() {
         uiContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val display = getSystemService(DisplayManager::class.java)
                 .getDisplay(Display.DEFAULT_DISPLAY)
-            createWindowContext(display, WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY, null)
+            val type = WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                createWindowContext(display, type, null)
+            } else {
+                // Android 11 only has createWindowContext(type, options), and a
+                // service has no display, so attach one first.
+                createDisplayContext(display).createWindowContext(type, null)
+            }
         } else {
             this
         }
