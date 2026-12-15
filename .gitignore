@@ -8,6 +8,7 @@ build/
 # Signing keys (never commit)
 *.jks
 *.keystore
+keystore.properties
 
 # IDE
 .idea/
