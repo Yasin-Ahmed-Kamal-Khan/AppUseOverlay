@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Project
 
-**UsageTracker** (`com.overlaytracker`) is an Android app that draws a small floating
+**UsageTracker** (application ID `uk.co.yasink.screen_time_overlay`; Kotlin package and `namespace` still `com.overlaytracker`) is an Android app that draws a small floating
 overlay over whatever app is in the foreground. The overlay shows how long that app
 has been used today (counted from midnight) and, optionally, how many times it has
 been opened today. Both come from `UsageStatsManager` events.
@@ -21,9 +21,9 @@ Features:
 
 Toolchain:
 - Language: Kotlin, with XML views (no Compose)
-- `minSdk` 26, `targetSdk`/`compileSdk` 34
+- `minSdk` 26, `targetSdk`/`compileSdk` 36 (Google Play's minimum for new apps; the app is drawn edge-to-edge)
 - Gradle 9.7.1, AGP 9.4.1 with built-in Kotlin (2.2.10, no separate Kotlin plugin), daemon on JDK 21 (see `gradle/gradle-daemon-jvm.properties`)
-- Dependencies: AndroidX core, appcompat, Material 1.11 (`MaterialComponents` theme, so
+- Dependencies: AndroidX core, appcompat (1.7+, needed for edge-to-edge), Material 1.11 (`MaterialComponents` theme, so
   use `SwitchMaterial` and not Material 3 widgets), cardview, recyclerview,
   `lifecycle-runtime-ktx` (coroutines / `lifecycleScope`)
 - There are no automated tests yet
@@ -44,6 +44,7 @@ All source files are in `app/src/main/java/com/overlaytracker/`:
 | `OverlaySettings.kt` | `OverlayConfig` plus `hiddenApps` and `appSort`, persisted in SharedPreferences; `notifyChanged()` tells the service to reload |
 | `OverlayStyle.kt` | `applyOverlayStyle()`: the single place that styles and sizes the overlay; used by both the real overlay and the preview |
 | `ScreenArea.kt` | `overlaySafeArea()`: the screen minus system bars and cutout, plus an 8dp margin |
+| `SystemBarInsets.kt` | `padContentForSystemBars()`: keeps each screen's content clear of the system bars and action bar (edge-to-edge) |
 | `SavedBadge.kt` | Fade-in/out "✓ Saved" badge shown after autosaves |
 | `BootReceiver.kt` | Restarts the service after a reboot if both permissions are granted |
 
@@ -120,7 +121,7 @@ adb logcat -d | grep -iE 'overlaytracker|FATAL|AndroidRuntime'  # check for cras
 - `OverlayService`, `SettingsActivity` and `ChooseAppsActivity` aren't exported, so adb can't start them. The service has to be started from the app's "Start Tracker" button.
 - Never uninstall the app from the device without asking. Uninstalling wipes its granted permissions and settings.
 - **Checking usage numbers:** `adb shell dumpsys usagestats` contains the last 24 h of raw events and Android's own daily totals (`totalTimeUsed`). Model the counting rules in a script over those events and compare.
-- **Battery:** `adb shell dumpsys batterystats --charged com.overlaytracker` (look for the app's `UID u0aNNN` line).
+- **Battery:** `adb shell dumpsys batterystats --charged uk.co.yasink.screen_time_overlay` (look for the app's `UID u0aNNN` line).
 
 ## Android pitfalls (these have caused breakages before)
 
@@ -131,6 +132,7 @@ adb logcat -d | grep -iE 'overlaytracker|FATAL|AndroidRuntime'  # check for cras
 - **`SharedPreferences.getStringSet()`** returns a set that must not be modified. Copy it (see `hiddenApps`).
 - **The real overlay's root view** has `WindowManager.LayoutParams` as its layout params. Edit them in place and call `requestLayout()`; don't reassign `layoutParams` on it.
 - **Newer API constants** (e.g. `ACTIVITY_RESUMED`, `SCREEN_NON_INTERACTIVE`) are inlined at compile time and safe to reference on `minSdk` 26. The events just never occur on older versions. Calls to newer *methods* still need `Build.VERSION` checks.
+- **Edge-to-edge (targetSdk 35+):** every screen is drawn behind the status bar, action bar and gesture bar. Each activity calls `padContentForSystemBars()` right after `setContentView()`; new activities must too. AppCompat 1.6 swallowed the top inset, leaving content hidden under the action bar, so keep AppCompat at 1.7 or later. `window.statusBarColor` is ignored from API 35; the status bar strip gets its colour from the window background (`SystemBarInsets.kt` copies the action bar's).
 - A successful build doesn't mean the app works. After any change to the service, manifest or layout, verify on the device.
 
 ## Working with the user
