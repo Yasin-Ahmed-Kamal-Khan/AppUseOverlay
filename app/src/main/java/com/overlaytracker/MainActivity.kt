@@ -21,6 +21,7 @@ class MainActivity : AppCompatActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         setContentView(R.layout.activity_main)
+        padContentForSystemBars()
 
         tvOverlayStatus = findViewById(R.id.tvOverlayStatus)
         tvUsageStatus = findViewById(R.id.tvUsageStatus)
