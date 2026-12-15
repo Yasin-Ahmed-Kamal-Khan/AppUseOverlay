@@ -115,6 +115,7 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk  # install, keeping dat
 adb logcat -d | grep -iE 'overlaytracker|FATAL|AndroidRuntime'  # check for crashes
 ```
 
+- **Release build:** `./gradlew bundleRelease` gives the signed `.aab` for Play (`app/build/outputs/bundle/release/`), plus `mapping/release/mapping.txt` to upload alongside it. Signing reads `keystore.properties` in the project root (gitignored; the keystore lives outside the repo). Release builds use R8, so after code changes test the release build too: `./gradlew assembleRelease`, then install `app/build/outputs/apk/release/app-release.apk`. Debug and release builds are signed with different keys, so switching between them on the phone means an uninstall first (ask before uninstalling).
 - A physical phone (a Pixel on Android 17) is usually connected over adb.
   - If adb reports `device unauthorized`, ask the user to accept the USB debugging prompt on the phone.
   - Installing stops the tracker, so it has to be restarted from the app.

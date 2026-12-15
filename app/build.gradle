@@ -40,7 +40,10 @@ android {
             if (keystorePropertiesFile.exists()) {
                 signingConfig = signingConfigs.release
             }
-            minifyEnabled = false
+            // R8: shrinks and obfuscates code, and drops unused resources.
+            // Test the release build on a device; debug builds don't use R8.
+            minifyEnabled = true
+            shrinkResources = true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
