@@ -22,6 +22,9 @@ import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
 import kotlin.math.abs
 import kotlin.math.roundToInt
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 
 class OverlayService : Service() {
 
@@ -30,8 +33,17 @@ class OverlayService : Service() {
         private const val NOTIFICATION_ID = 1001
         private const val ACTION_STOP = "ACTION_STOP"
 
-        /** Set by onCreate/onDestroy so MainActivity can reflect live state. */
-        var isRunning = false
+        private val runningState = MutableStateFlow(false)
+
+        /**
+         * Whether the service is running: set in onCreate/onDestroy. Starting
+         * and stopping are asynchronous, so MainActivity observes this rather
+         * than checking it straight after calling start()/stop(). It also picks
+         * up stops from the notification's Stop action.
+         */
+        val running: StateFlow<Boolean> = runningState.asStateFlow()
+
+        val isRunning: Boolean get() = runningState.value
 
         fun start(context: Context) =
             ContextCompat.startForegroundService(context, Intent(context, OverlayService::class.java))
@@ -104,7 +116,7 @@ class OverlayService : Service() {
 
     override fun onCreate() {
         super.onCreate()
-        isRunning = true
+        runningState.value = true
         uiContext = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
             val display = getSystemService(DisplayManager::class.java)
                 .getDisplay(Display.DEFAULT_DISPLAY)
@@ -163,7 +175,7 @@ class OverlayService : Service() {
 
     override fun onDestroy() {
         super.onDestroy()
-        isRunning = false
+        runningState.value = false
         stopTicking()
         unregisterReceiver(screenReceiver)
         unregisterReceiver(settingsReceiver)

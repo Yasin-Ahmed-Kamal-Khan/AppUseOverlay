@@ -7,6 +7,10 @@ import android.provider.Settings
 import android.widget.Button
 import android.widget.TextView
 import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import kotlinx.coroutines.launch
 
 class MainActivity : AppCompatActivity() {
 
@@ -43,15 +47,22 @@ class MainActivity : AppCompatActivity() {
             startActivity(Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS))
         }
         btnStartStop.setOnClickListener {
+            // The button updates when the service has actually started or
+            // stopped (see the collector below), not straight away.
             if (OverlayService.isRunning) OverlayService.stop(this)
             else if (hasAllPermissions()) OverlayService.start(this)
-            updateUI()
         }
         btnSettings.setOnClickListener {
             startActivity(Intent(this, SettingsActivity::class.java))
         }
         btnChooseApps.setOnClickListener {
             startActivity(Intent(this, ChooseAppsActivity::class.java))
+        }
+
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                OverlayService.running.collect { updateUI() }
+            }
         }
     }
 
