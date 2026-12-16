@@ -44,9 +44,17 @@ and the Play Console forms together.
 **Privacy policy URL:** https://yasin-ahmed-kamal-khan.github.io/AppUseOverlay/privacy-policy.html
 
 ### Graphics
-- App icon: 512 × 512 PNG, 32-bit, max 1 MB
-- Feature graphic: 1024 × 500 PNG or JPEG
-- Phone screenshots: 2–8, 16:9 or 9:16, each side 320–3840 px
+- App icon: `icon-512.png` (512 × 512, 32-bit PNG)
+- Feature graphic: `feature-graphic.png` (1024 × 500)
+- Phone screenshots: `screenshots/1-overlay.png`, `2-main.png`, `3-settings.png`
+  (1080 × 1920). Play allows 2–8 and rejects images more than twice as tall as
+  they are wide, so a full phone screenshot (e.g. 1080 × 2340) doesn't fit as is:
+  they're cropped below the status bar (which also hides notifications and the
+  clock) and framed on the app's blue (#1565C0) with a caption (Noto Sans Bold).
+  Only show neutral apps (e.g. Calculator) and no personal details.
+
+The icon and feature graphic come from `art/make-icons.sh`; the screenshots are
+taken by hand over adb.
 
 ## App content (Policy → App content)
 
