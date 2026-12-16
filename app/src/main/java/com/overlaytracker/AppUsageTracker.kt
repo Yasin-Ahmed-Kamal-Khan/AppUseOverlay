@@ -42,7 +42,7 @@ class AppUsageTracker(private val context: Context) {
 
     /**
      * Returns the package name of the app currently in the foreground,
-     * excluding our own overlay package.
+     * including this app itself (the overlay hides itself there).
      */
     fun getCurrentForegroundApp(): String? {
         val now = System.currentTimeMillis()
@@ -52,9 +52,7 @@ class AppUsageTracker(private val context: Context) {
 
         while (events.hasNextEvent()) {
             events.getNextEvent(event)
-            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED
-                && event.packageName != context.packageName
-            ) {
+            if (event.eventType == UsageEvents.Event.ACTIVITY_RESUMED) {
                 lastApp = event.packageName
             }
         }
@@ -63,8 +61,7 @@ class AppUsageTracker(private val context: Context) {
         if (lastApp == null) {
             lastApp = usm.queryUsageStats(
                 UsageStatsManager.INTERVAL_DAILY, now - 3_600_000L, now
-            ).filter { it.packageName != context.packageName }
-                .maxByOrNull { it.lastTimeUsed }
+            ).maxByOrNull { it.lastTimeUsed }
                 ?.packageName
         }
 

@@ -86,7 +86,7 @@ All usage figures (the overlay, Choose Apps, today and the last 7 days) come fro
 
 - Runs every second while the screen is on. A screen off/on receiver stops and restarts it, and a restart forces a fresh sync.
 - Resyncs usage (time and opens) every 30 s or when the foreground app changes. In between, it counts the time up locally.
-- In a hidden app, the root view is `GONE`, which also makes the window untouchable.
+- In a hidden app, and in this app's own screens, the root view is `GONE`, which also makes the window untouchable. `getCurrentForegroundApp()` therefore includes the app's own package; don't filter it out again, or the overlay shows the previous app (e.g. the launcher) while you're in the app.
 
 ### Sizing (`OverlayStyle.kt`)
 

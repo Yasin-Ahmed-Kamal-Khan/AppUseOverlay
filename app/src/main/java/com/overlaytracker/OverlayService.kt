@@ -332,9 +332,11 @@ class OverlayService : Service() {
         val now = System.currentTimeMillis()
         val app = tracker.getCurrentForegroundApp() ?: return
 
-        // Hide the overlay window in apps the user has switched off. A GONE
-        // root view also makes the window untouchable, so it can't block taps.
-        if (app in hiddenApps) {
+        // Hide the overlay window in apps the user has switched off, and in this
+        // app's own screens (where it would only cover the settings, which have
+        // their own preview). A GONE root view also makes the window
+        // untouchable, so it can't block taps.
+        if (app in hiddenApps || app == packageName) {
             overlayView.visibility = View.GONE
             syncedApp = "" // force a fresh usage query when we're shown again
             return
