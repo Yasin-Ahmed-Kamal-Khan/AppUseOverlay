@@ -51,6 +51,7 @@ All source files are in `app/src/main/java/com/overlaytracker/`:
 Resources:
 - `layout/overlay_view.xml`: the overlay itself (CardView root `cardOverlay`). It is also `<include>`d as the preview in `activity_settings.xml`.
 - `layout/saved_badge.xml`: include it in a `FrameLayout`; it floats top-end.
+- Launcher icon: an adaptive icon (`mipmap-anydpi-v26/`) with the `@color/colorPrimary` background and PNG foregrounds (`mipmap-*/ic_launcher_foreground.png`) made from `art/hourglass.svg` (a public domain drawing) by `art/make-icons.sh`, which also makes the Play Store icon and feature graphic (`play-store/`). Edit the SVG or script and rerun it; don't edit the PNGs by hand. The notification's small icon is still `drawable/ic_timer`, as it must be a simple one-colour shape.
 - `values/ids.xml`: `tag_base_dims`, the view-tag key that `OverlayStyle.kt` uses to store original sizes.
 - The manifest `<queries>` block (LAUNCHER + HOME intents) is what makes other apps visible on Android 11+.
 
