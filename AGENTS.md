@@ -4,7 +4,7 @@ Guidance for AI coding agents working in this repository.
 
 ## Project
 
-**UsageTracker** (application ID `uk.co.yasink.screen_time_overlay`; Kotlin package and `namespace` still `com.overlaytracker`) is an Android app that draws a small floating
+**Screen Time Overlay** (application ID `uk.co.yasink.screen_time_overlay`; Kotlin package and `namespace` still `com.overlaytracker`) is an Android app that draws a small floating
 overlay over whatever app is in the foreground. The overlay shows how long that app
 has been used today (counted from midnight) and, optionally, how many times it has
 been opened today. Both come from `UsageStatsManager` events.

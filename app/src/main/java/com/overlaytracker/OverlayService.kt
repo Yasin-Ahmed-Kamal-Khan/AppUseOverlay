@@ -377,7 +377,7 @@ class OverlayService : Service() {
 
     private fun createNotificationChannel() {
         val ch = NotificationChannel(
-            CHANNEL_ID, "App Usage Tracker",
+            CHANNEL_ID, "Screen Time Overlay",
             NotificationManager.IMPORTANCE_LOW
         ).apply {
             description = "Persistent overlay tracking app usage"; setShowBadge(false)
@@ -396,7 +396,7 @@ class OverlayService : Service() {
         )
 
         return NotificationCompat.Builder(this, CHANNEL_ID)
-            .setContentTitle("Usage Tracker Active")
+            .setContentTitle("Screen Time Overlay")
             .setContentText("Overlay running — tap to manage")
             .setSmallIcon(R.drawable.ic_timer)
             .setContentIntent(tapPi)
